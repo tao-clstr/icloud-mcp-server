@@ -30,6 +30,19 @@ jobs:
         run: npx vitest run --exclude 'test/native/**' --exclude 'test/toolsets.test.ts' --exclude 'test/backends.test.ts' --exclude 'node_modules/**'
       - run: npm run build
 
+  sidecar:
+    # The Python sidecar of the VPS mode: Python 3.11 (the Dockerfile's) and the locked, hash-checked dependencies, against the fake Apple.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --require-hashes --only-binary=:all: -r sidecar/requirements.lock
+      - run: python -m pip install pytest
+      - run: python -m pytest -q
+        working-directory: sidecar
+
   helper:
     # Builds the Swift helper as a universal binary (arm64 + x86_64), signs it ad hoc and keeps it as an artifact.
     runs-on: macos-latest
