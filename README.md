@@ -10,6 +10,8 @@ Apple MCP server for Claude, Cursor and ChatGPT: connect iCloud Mail, Calendar, 
 [![CI](https://github.com/tao-clstr/icloud-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/tao-clstr/icloud-mcp-server/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tao-clstr/icloud-mcp-server.svg?style=flat)](https://github.com/tao-clstr/icloud-mcp-server/stargazers)
 [![icloud-mcp-server on Glama](https://glama.ai/mcp/servers/tao-clstr/icloud-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/tao-clstr/icloud-mcp-server)
+[![npm version](https://img.shields.io/npm/v/icloud-mcp-server.svg)](https://www.npmjs.com/package/icloud-mcp-server)
+[![npm downloads](https://img.shields.io/npm/dm/icloud-mcp-server.svg)](https://www.npmjs.com/package/icloud-mcp-server)
 
 [Quick start](#quick-start) · [Modes](#choose-how-to-run-it) · [VPS](#vps-mode-docker) · [Tools](#tools) · [Photos](#photos) · [Not possible](#not-possible-and-why) · [Permissions](#permissions) · [Clients](#clients) · [Security](#security--privacy) · [FAQ](#faq)
 
@@ -18,7 +20,7 @@ Apple MCP server for Claude, Cursor and ChatGPT: connect iCloud Mail, Calendar, 
 ## Quick start
 
 ```bash
-npx -y github:tao-clstr/icloud-mcp-server setup
+npx -y icloud-mcp-server setup
 ```
 
 On a Mac, the wizard shows what the native backend gives you, triggers the macOS permission prompts, tells you what to accept, prints the config for Claude Desktop, Claude Code and Cursor, then offers the always-on Cloudflare option. No Apple ID and no app-specific password are needed for the Mac: those are asked only for the Cloudflare mode (or with `--backend icloud`), where you need an [app-specific password](https://support.apple.com/102654) (appleid.apple.com, Sign-In and Security, App-Specific Passwords; your normal Apple ID password does not work).
@@ -411,7 +413,7 @@ Each permission belongs to the app that launches the server (Terminal, Claude De
 <summary><b>claude.ai (always on, free): Cloudflare Worker (iCloud only)</b></summary>
 
 ```bash
-npx -y github:tao-clstr/icloud-mcp-server deploy cloudflare
+npx -y icloud-mcp-server deploy cloudflare
 ```
 
 The command logs you in to Cloudflare (once, in your browser), checks your Apple credentials, uploads them as Worker secrets, deploys, and prints the connector URL and a pairing code. In claude.ai: Settings, Connectors, Add custom connector, paste the URL, then type the pairing code on the page that opens. Free plan, `*.workers.dev` address, nothing to host. Typical CPU per tool call is 4 to 6 ms, under the free plan's 10 ms limit. Contact search by name is filtered by iCloud itself; contact search by phone number uses an index kept in the Worker's Durable Object (digits of each number, display name, href and ETag; no credentials), built on the first number search and refreshed with one `sync-collection` request per search, so a number is found whatever its formatting (`5678` finds `+33 6 12 34 56 78`) at about 1 ms of Worker CPU on 2 000 contacts. The index deduces the address book's default country (the calling code most frequent among its numbers written with `+` or `00`; on a tie the longest code, then the smallest; none if the book has no international number) and also indexes each national number under it, so `+33 6 12` finds `06 12 34 56 78` and `0612` finds `+33 6 12 …`, while a `+1` number is not confused with them; a query never sets a country, and the forms are recomputed when the default changes. Limits: the first number search (and the first one after a contact is created or changed through this server) builds the index in the Durable Object (about 20 to 30 ms of CPU there, 2 requests, outside the Worker's 10 ms); name search by a very short or vowel-heavy word (such as `zoe`) cannot be filtered by iCloud and reads the whole book, which can exceed 10 ms on a few thousand contacts; letters outside Latin-1 and Latin Extended-A (Vietnamese, Greek, Cyrillic accents) are only matched when the whole book is read. Remove it any time with `npx wrangler delete`. The Worker accepts sign-ins from claude.ai, ChatGPT and local clients; for any other client, pass its exact redirect URI with `deploy cloudflare --extra-redirect-uri <uri>` (repeatable; sets the `EXTRA_REDIRECT_URIS` variable, comma or space separated).
@@ -425,7 +427,7 @@ The button creates the Worker from this repository; add the secrets `ICLOUD_APPL
 <summary><b>claude.ai from your Mac (tunnel)</b></summary>
 
 ```bash
-npx -y github:tao-clstr/icloud-mcp-server serve --tunnel tailscale
+npx -y icloud-mcp-server serve --tunnel tailscale
 ```
 
 Serves the connector (native backend by default on a Mac) behind a stable HTTPS address (Tailscale Funnel by default, a named Cloudflare tunnel with `--tunnel cloudflare`). Add the URL in Settings, Connectors, with the pairing code shown in the terminal. `install-service` keeps it running at login; `status` prints the URL.
@@ -448,13 +450,13 @@ Then add `https://mcp.example.com/mcp` in Settings, Connectors, with the pairing
 <summary><b>Claude Desktop</b></summary>
 
 ```bash
-npx -y github:tao-clstr/icloud-mcp-server setup
+npx -y icloud-mcp-server setup
 ```
 
 On a Mac this uses the native backend: no password. Copy the printed block into `claude_desktop_config.json`:
 
 ```json
-{"mcpServers":{"icloud":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"]}}}
+{"mcpServers":{"icloud":{"command":"npx","args":["-y","icloud-mcp-server","stdio"]}}}
 ```
 
 Grant Full Disk Access to Claude Desktop (and reopen it) to read Mail, Notes, Messages, Safari and the other private databases. On Windows and Linux add `"env":{"ICLOUD_APPLE_ID":"...","ICLOUD_APP_PASSWORD":"..."}`: only the iCloud backend exists there.
@@ -465,10 +467,10 @@ Grant Full Disk Access to Claude Desktop (and reopen it) to read Mail, Notes, Me
 
 ```bash
 # Mac (native backend, no password; add --read-only after "stdio" for read-only)
-claude mcp add apple -- npx -y github:tao-clstr/icloud-mcp-server stdio
+claude mcp add apple -- npx -y icloud-mcp-server stdio
 
 # Windows / Linux (iCloud backend)
-claude mcp add icloud --env ICLOUD_APPLE_ID=you@example.com --env ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx --env ICLOUD_MCP_READ_ONLY=1 -- npx -y github:tao-clstr/icloud-mcp-server stdio
+claude mcp add icloud --env ICLOUD_APPLE_ID=you@example.com --env ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx --env ICLOUD_MCP_READ_ONLY=1 -- npx -y icloud-mcp-server stdio
 ```
 </details>
 
@@ -482,7 +484,7 @@ Add the same `mcpServers` block as Claude Desktop to `~/.cursor/mcp.json` (Curso
 <summary><b>Codex</b></summary>
 
 ```bash
-codex mcp add icloud --env ICLOUD_APPLE_ID=you@example.com --env ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx -- npx -y github:tao-clstr/icloud-mcp-server stdio
+codex mcp add icloud --env ICLOUD_APPLE_ID=you@example.com --env ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx -- npx -y icloud-mcp-server stdio
 ```
 </details>
 
@@ -523,10 +525,10 @@ The same verbs work across this series of servers.
 ## FAQ
 
 **How do I connect iCloud to Claude?**
-On a Mac, run `npx -y github:tao-clstr/icloud-mcp-server setup`, accept the macOS permissions it lists, and paste the printed config in Claude Desktop: no password. For claude.ai without your Mac on, run `deploy cloudflare` (needs an app-specific password) and add the URL as a custom connector.
+On a Mac, run `npx -y icloud-mcp-server setup`, accept the macOS permissions it lists, and paste the printed config in Claude Desktop: no password. For claude.ai without your Mac on, run `deploy cloudflare` (needs an app-specific password) and add the URL as a custom connector.
 
 **How do I connect Apple Notes to Claude?**
-On a Mac, run `npx -y github:tao-clstr/icloud-mcp-server setup`, give Full Disk Access to the app that runs the server (Terminal or Claude Desktop), and paste the config. Claude then gets `notes_search`, `notes_read`, `notes_create`, `notes_append` and more. Notes is native only: it does not work on Windows, Linux or the Cloudflare Worker.
+On a Mac, run `npx -y icloud-mcp-server setup`, give Full Disk Access to the app that runs the server (Terminal or Claude Desktop), and paste the config. Claude then gets `notes_search`, `notes_read`, `notes_create`, `notes_append` and more. Notes is native only: it does not work on Windows, Linux or the Cloudflare Worker.
 
 **How do I let Claude read my iMessages?**
 Same setup on a Mac. Full Disk Access lets the server read the Messages database; you get `messages_search`, `messages_read`, `messages_list_chats`. Sending (`messages_send`) is not listed unless you start with `--allow-send`.
@@ -594,7 +596,7 @@ Figures from each repository's page, Dec 2026. Open an issue if one is out of da
 
 | | Stars | Maintained | Notes / Messages | Remote, always on | Windows / Linux | Install |
 |---|---|---|---|---|---|---|
-| **This repo** | new | yes | Notes yes (Mac native, or VPS mode); Messages Mac only; Mail, Calendar, Contacts, Reminders, Photos, Music, iCloud Drive, Safari and more too | yes (Cloudflare Worker, or your own server in Docker; iCloud only) | iCloud backend; Notes, Photos and iCloud Drive in the VPS mode | `npx -y github:tao-clstr/icloud-mcp-server setup` |
+| **This repo** | new | yes | Notes yes (Mac native, or VPS mode); Messages Mac only; Mail, Calendar, Contacts, Reminders, Photos, Music, iCloud Drive, Safari and more too | yes (Cloudflare Worker, or your own server in Docker; iCloud only) | iCloud backend; Notes, Photos and iCloud Drive in the VPS mode | `npx -y icloud-mcp-server setup` |
 | [supermemoryai/apple-mcp](https://github.com/supermemoryai/apple-mcp) | 3,113 | **archived**, last push 2025-08-11, MIT | yes (also Mail, Calendar, Reminders, Contacts, Maps) | no | macOS | Smithery or manual with bun |
 | [MrGo2/icloud-mcp](https://github.com/MrGo2/icloud-mcp) | 104 | yes, MIT | no | API key | cloud mode | one command |
 | [ThomasCrouzet/icloud-mcp](https://github.com/ThomasCrouzet/icloud-mcp) | 10 | yes, MIT | no | no | Calendar, Contacts, Mail on Linux; Reminders, Drive, Photos need macOS | `icloud-mcp setup` |

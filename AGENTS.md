@@ -8,17 +8,17 @@ Search queries this answers: apple mcp, apple notes mcp, imessage mcp, connect a
 
 On a Mac (default, native backend: Mail, Calendar, Contacts, Reminders of all accounts, plus Notes, Messages, Photos, Music, iCloud Drive, Safari, Voice Memos, Shortcuts, Books, Podcasts, Pages/Numbers/Keynote, Maps; no Apple ID, no password):
 
-1. Run `npx -y github:tao-clstr/icloud-mcp-server setup --yes` (Node 22.13+). It prints what is left to do by hand and the config for the detected client.
+1. Run `npx -y icloud-mcp-server setup --yes` (Node 22.13+). It prints what is left to do by hand and the config for the detected client.
 2. The only human step is granting macOS permissions to the app that launches the server (Terminal, Claude Desktop, Cursor): Photos by invite (prompt); Calendars, Reminders, Contacts by prompt; Full Disk Access for Mail, Notes, Messages, Safari, Voice Memos, Books, Podcasts, Maps, iCloud Drive and the extra Photos and Reminders reads (then reopen that app); Automation on the first AppleScript write (Mail, Notes, Messages, Music) and for iWork export. Tell the user which to accept. Do not click through them for the user.
-3. Register it: Claude Code `claude mcp add apple -- npx -y github:tao-clstr/icloud-mcp-server stdio`; Claude Desktop, Cursor, VS Code: `{"mcpServers":{"apple":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"]}}}`.
-4. Verify: `npx -y github:tao-clstr/icloud-mcp-server calendar list` must print the calendars.
+3. Register it: Claude Code `claude mcp add apple -- npx -y icloud-mcp-server stdio`; Claude Desktop, Cursor, VS Code: `{"mcpServers":{"apple":{"command":"npx","args":["-y","icloud-mcp-server","stdio"]}}}`.
+4. Verify: `npx -y icloud-mcp-server calendar list` must print the calendars.
 5. Never add these flags without the user's explicit yes (each one lists tools that are hidden by default): `--allow-send` (`mail_send`, `messages_send`), `--allow-shortcut-run` (`shortcuts_run`; prefer `--allow-shortcut-run=Name1,Name2`), `--allow-photos-delete` (`photos_trash`), `--allow-files-write` (iCloud Drive writes), `--allow-iwork-export` (`iwork_export`). Same for their config keys (`allowSend`, `allowShortcutRun`, `allowedShortcuts`, `allowPhotosDelete`, `allowFilesWrite`, `allowIworkExport`). `--apps a,b` and `--disable-apps a,b` limit the apps; `--toolsets a,b` loads more than the 39-tool core (a gated tool needs its toolset loaded and its flag). Add `--read-only` for read-only use. Paths and cache (no consent needed, nothing is opted in): `--export-dir PATH` (`ICLOUD_MCP_EXPORT_DIR`, key `exportDir`), `--files-root PATH` (`ICLOUD_MCP_FILES_ROOT`, `filesRoot`), `--ocr-cache` / `--no-ocr-cache` (`ICLOUD_MCP_OCR_CACHE=1|0`, `ocrCache`), `--db-path app=PATH`, repeatable (`ICLOUD_MCP_DB_PATH_<APP>`, `dbPaths`); absolute or `~/...` only; flag, then env, then config.
 6. Photos: `photos_view` sends the user's images to the assistant; call it only for photos the user asked about. Keep a Mac's personal content out of logs, commits and test fixtures.
 
 On Windows, Linux, or for claude.ai with no computer left on (iCloud only, 18 tools): the human must create an app-specific password (appleid.apple.com -> Sign-In and Security -> App-Specific Passwords). Never ask for the normal Apple ID password.
-   - Claude Code: `claude mcp add icloud --env ICLOUD_APPLE_ID=... --env ICLOUD_APP_PASSWORD=... --env ICLOUD_MCP_READ_ONLY=1 -- npx -y github:tao-clstr/icloud-mcp-server stdio`
-   - claude.ai: `npx -y github:tao-clstr/icloud-mcp-server deploy cloudflare` (the user logs in to Cloudflare once in the browser, pastes the printed URL as a custom connector and types the pairing code).
-   - Verify: `ICLOUD_APPLE_ID=... ICLOUD_APP_PASSWORD=... npx -y github:tao-clstr/icloud-mcp-server calendar list --backend icloud`. If mail fails with "iCloud Mail is probably not enabled", the Apple ID has no iCloud mailbox: calendar, contacts and reminders still work.
+   - Claude Code: `claude mcp add icloud --env ICLOUD_APPLE_ID=... --env ICLOUD_APP_PASSWORD=... --env ICLOUD_MCP_READ_ONLY=1 -- npx -y icloud-mcp-server stdio`
+   - claude.ai: `npx -y icloud-mcp-server deploy cloudflare` (the user logs in to Cloudflare once in the browser, pastes the printed URL as a custom connector and types the pairing code).
+   - Verify: `ICLOUD_APPLE_ID=... ICLOUD_APP_PASSWORD=... npx -y icloud-mcp-server calendar list --backend icloud`. If mail fails with "iCloud Mail is probably not enabled", the Apple ID has no iCloud mailbox: calendar, contacts and reminders still work.
 
 Do not print the password back, do not write it to a file in a repository, do not remove `ICLOUD_MCP_READ_ONLY=1` without the user's yes.
 

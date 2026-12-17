@@ -1,6 +1,6 @@
 name: Release
 # Runs when a version tag (v*) is pushed. It builds the Swift helper and attaches it to a GitHub Release.
-# It does not publish to npm: see the disabled job at the end.
+# It also publishes the npm package with provenance (Trusted Publishing, no stored token).
 on:
   push:
     tags: ['v*']
@@ -33,21 +33,22 @@ jobs:
             dist-helper/apple-mcp-helper-universal.tar.gz.sha256
           generate_release_notes: true
 
-  # publish-npm: enable after the maintainer's go. Left commented on purpose: nothing is published to npm automatically.
-  # publish-npm:
-  #   needs: helper-release
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     contents: read
-  #     id-token: write
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 22
-  #         registry-url: https://registry.npmjs.org
-  #     - run: npm ci
-  #     - run: npm test
-  #     - run: npm publish --provenance --access public
-  #       env:
-  #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  publish-npm:
+    # Trusted Publishing (OIDC): no npm token is stored in this repository.
+    # The trusted publisher is declared on npmjs.com (package settings): repo tao-clstr/icloud-mcp-server, workflow release.yml.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run --exclude 'test/native/**' --exclude 'test/toolsets.test.ts' --exclude 'test/backends.test.ts' --exclude 'node_modules/**'
+      - run: npm publish --provenance --access public

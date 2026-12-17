@@ -13,15 +13,15 @@ Force one with `--backend apple-native` or `--backend icloud`.
 
 ## Install on a Mac (an agent can run this alone)
 
-  npx -y github:tao-clstr/icloud-mcp-server setup --yes
+  npx -y icloud-mcp-server setup --yes
 
 It prints what is left to do by hand and the config for the detected client. On a Mac the only human step is granting macOS permissions: Full Disk Access (Mail, Notes, Messages, Safari, Voice Memos, Books, Podcasts, Maps, iCloud Drive, and the extra Photos and Reminders reads) to the app that launches the server (Terminal, Claude Desktop, Cursor), then reopen that app; Calendars, Reminders, Contacts, Photos by prompt; Automation on the first AppleScript write (Mail, Notes, Messages, Music) and for iWork export. Without `--yes`, `setup` is interactive and then offers Cloudflare.
 
 Claude Code:
-  claude mcp add apple -- npx -y github:tao-clstr/icloud-mcp-server stdio
+  claude mcp add apple -- npx -y icloud-mcp-server stdio
 
 Claude Desktop / Cursor / VS Code (JSON config):
-  {"mcpServers":{"apple":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"]}}}
+  {"mcpServers":{"apple":{"command":"npx","args":["-y","icloud-mcp-server","stdio"]}}}
 
 OFF by default, tool not listed until the user says yes: `--allow-send` (mail_send, messages_send), `--allow-shortcut-run[=Name1,Name2]` (shortcuts_run), `--allow-photos-delete` (photos_trash, Recently Deleted only), `--allow-files-write` (new files and folders in iCloud Drive, never delete), `--allow-iwork-export` (iwork_export). Flags are not saved; config keys allowSend, allowShortcutRun, allowedShortcuts, allowPhotosDelete, allowFilesWrite, allowIworkExport persist them. `--apps a,b` and `--disable-apps a,b` limit the apps. `--toolsets a,b` loads more than the core. `--read-only` removes every writing tool.
 
@@ -49,15 +49,15 @@ Verify: `docker compose ps` shows healthy; `curl https://<domain>/healthz`; in t
 What the user must do themselves: create an app-specific password at https://appleid.apple.com -> Sign-In and Security -> App-Specific Passwords (two-factor authentication on; the normal password does not work).
 
 Claude Code:
-  claude mcp add icloud --env ICLOUD_APPLE_ID=<apple id> --env ICLOUD_APP_PASSWORD=<app password> --env ICLOUD_MCP_READ_ONLY=1 -- npx -y github:tao-clstr/icloud-mcp-server stdio
+  claude mcp add icloud --env ICLOUD_APPLE_ID=<apple id> --env ICLOUD_APP_PASSWORD=<app password> --env ICLOUD_MCP_READ_ONLY=1 -- npx -y icloud-mcp-server stdio
 
-JSON config: {"mcpServers":{"icloud":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"],"env":{"ICLOUD_APPLE_ID":"<apple id>","ICLOUD_APP_PASSWORD":"<app password>","ICLOUD_MCP_READ_ONLY":"1"}}}}
+JSON config: {"mcpServers":{"icloud":{"command":"npx","args":["-y","icloud-mcp-server","stdio"],"env":{"ICLOUD_APPLE_ID":"<apple id>","ICLOUD_APP_PASSWORD":"<app password>","ICLOUD_MCP_READ_ONLY":"1"}}}}
 
-claude.ai (custom connector, always on, free, iCloud only): `npx -y github:tao-clstr/icloud-mcp-server deploy cloudflare`. Human steps: app-specific password, log in to Cloudflare once in the browser, paste the printed https://<name>.<account>.workers.dev/mcp URL in claude.ai -> Settings -> Connectors -> Add custom connector, enter the pairing code.
+claude.ai (custom connector, always on, free, iCloud only): `npx -y icloud-mcp-server deploy cloudflare`. Human steps: app-specific password, log in to Cloudflare once in the browser, paste the printed https://<name>.<account>.workers.dev/mcp URL in claude.ai -> Settings -> Connectors -> Add custom connector, enter the pairing code.
 
 ## Verify
 
-  npx -y github:tao-clstr/icloud-mcp-server calendar list
+  npx -y icloud-mcp-server calendar list
   Expected: the list of calendars (native on a Mac; on iCloud mode it needs ICLOUD_APPLE_ID and ICLOUD_APP_PASSWORD in the environment). In the client, ask "List my calendars".
 
 ## Facts

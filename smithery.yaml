@@ -23,7 +23,7 @@ startCommand:
   commandFunction: |-
     (config) => ({
       command: 'npx',
-      args: ['-y', 'github:tao-clstr/icloud-mcp-server', 'stdio'].concat(config.allowSend ? ['--allow-send'] : []),
+      args: ['-y', 'icloud-mcp-server', 'stdio'].concat(config.allowSend ? ['--allow-send'] : []),
       env: Object.assign(
         { ICLOUD_MCP_READ_ONLY: config.readOnly === false ? '0' : '1' },
         config.appleId ? { ICLOUD_APPLE_ID: config.appleId } : {},
