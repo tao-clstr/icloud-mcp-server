@@ -19,6 +19,7 @@ from .errors import SidecarError, map_exception
 from .logs import SCRUBBER, configure_logging, log
 from .rpc import RpcServer
 from .sessionfiles import SessionFiles
+from . import timing
 
 OPS_MODULES = ("photos", "notes", "reminders", "drive", "downloads")
 AUTH_METHODS = ("auth.status", "auth.login", "auth.request_code", "auth.verify_code", "auth.logout")
@@ -130,9 +131,13 @@ class Core:
             self.auth.logout()
             return {"ok": True}
         handler = self.methods[name]
-        if name in self.unguarded:
-            return handler(self._ctx, params)
-        return self._call_service(handler, params)
+        started = time.perf_counter()
+        try:
+            if name in self.unguarded:
+                return handler(self._ctx, params)
+            return self._call_service(handler, params)
+        finally:
+            log.info("method=%s ms=%d", name, round((time.perf_counter() - started) * 1000))
 
     def after_request(self) -> list[dict[str, Any]]:
         current = self.files.read()
@@ -160,6 +165,7 @@ class Core:
         self.files.write((session or {}).get("files"))  # validates before it touches anything
         self._known_files = self.files.read()
         api = ICloudService(apple_id, password or None, cookie_directory=self.cookie_dir, authenticate=False, china_mainland=china)
+        timing.install(api.session)
         self.auth = AuthManager(api, password, self._clock)
         self.auth._remember_secrets()  # noqa: SLF001
         return {"protocol": PROTOCOL_VERSION, "pyicloud": metadata.version("pyicloud"), "python": platform.python_version()}
