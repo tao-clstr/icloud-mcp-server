@@ -1,7 +1,6 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
-  <img src="docs/banner-light.svg" alt="icloud-mcp-server: your Apple apps for Claude" width="100%">
-</picture>
+<p align="center">
+  <img alt="icloud-mcp-server banner: a 1970s risograph poster of a patched hot-air balloon carrying a motorcycle sidecar loaded with folders and photo prints, floating between the words ICLOUD and MCP-SERVER, with the lines &quot;iCloud for Claude, Cursor &amp; ChatGPT&quot; and &quot;npx icloud-mcp-server setup&quot;" src="docs/icloud-mcp-server-banner.png" width="100%">
+</p>
 
 # iCloud MCP server: connect iCloud, Apple Notes and iMessage to Claude
 
