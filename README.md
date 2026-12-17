@@ -10,6 +10,7 @@ Apple MCP server for Claude, Cursor and ChatGPT: connect iCloud Mail, Calendar, 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/tao-clstr/icloud-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/tao-clstr/icloud-mcp-server/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/tao-clstr/icloud-mcp-server.svg?style=flat)](https://github.com/tao-clstr/icloud-mcp-server/stargazers)
+[![icloud-mcp-server on Glama](https://glama.ai/mcp/servers/tao-clstr/icloud-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/tao-clstr/icloud-mcp-server)
 
 [Quick start](#quick-start) · [Modes](#choose-how-to-run-it) · [VPS](#vps-mode-docker) · [Tools](#tools) · [Photos](#photos) · [Not possible](#not-possible-and-why) · [Permissions](#permissions) · [Clients](#clients) · [Security](#security--privacy) · [FAQ](#faq)
 
