@@ -11,6 +11,12 @@ stored records, so a later read sees them. Soft-deleted records stay in the stor
 still returns them, like Apple does: callers must filter.
 
 State: ``apple.state["reminders"]``. Hook: ``apple.state["ck_fail"] = 503`` makes every CloudKit route answer that status.
+
+Change feed: every write (ours through ``records/modify``, another device's through ``external_edit`` / ``external_delete``) moves a
+sequence number. ``changes/zone`` without a token pages the whole zone (``rst-N`` tokens in between); with a ``seq-N`` token (what a
+finished read, a query and a modify answer with) it returns only what changed after N, stubs without fields when ``desiredKeys`` is
+empty, and tombstones for what was deleted. ``records/query`` of the ``Lists`` pseudo-type answers per ``state["lists_query"]``:
+``ok`` (default), ``fail`` (HTTP 400) or ``empty``.
 """
 
 from __future__ import annotations
@@ -193,7 +199,49 @@ def seed() -> dict[str, Any]:
         _record(RULE_BIRTHDAY, "RecurrenceRule", {"Frequency": _i(3), "Interval": _i(1), "OccurrenceCount": _i(0), "FirstDayOfTheWeek": _i(0),
                                                   "Reminder": _ref(REM_BIRTHDAY)}, parent=REM_BIRTHDAY),
     ]
-    return {"records": {r["recordName"]: r for r in records}, "counter": 100, "page_size": 1000, "write_log": [], "bump": set(), "reject_types": set()}
+    return {"records": {r["recordName"]: r for r in records}, "counter": 100, "page_size": 1000, "write_log": [], "bump": set(), "reject_types": set(),
+            "seq": 0, "rev": {}, "tombs": {}, "lists_query": "ok"}
+
+
+def _bump_seq(st: dict[str, Any], name: str) -> None:
+    st["seq"] += 1
+    st["rev"][name] = st["seq"]
+    st["tombs"].pop(name, None)
+
+
+def external_edit(apple: Any, record_name: str, **fields: Any) -> None:
+    """Another device changes a record (wire-form field wrappers by name): the change feed moves on, our caches do not know."""
+    st = state_of(apple)
+    record = st["records"][record_name]
+    record["fields"].update(fields)
+    record["recordChangeTag"] = f"rtag-ext-{st['seq'] + 1}"
+    _bump_seq(st, record_name)
+
+
+def external_add(apple: Any, record: dict[str, Any]) -> None:
+    st = state_of(apple)
+    st["records"][record["recordName"]] = record
+    _bump_seq(st, record["recordName"])
+
+
+def external_delete(apple: Any, record_name: str) -> None:
+    st = state_of(apple)
+    del st["records"][record_name]
+    st["seq"] += 1
+    st["rev"].pop(record_name, None)
+    st["tombs"][record_name] = st["seq"]
+
+
+def title_field(title: str) -> dict[str, Any]:
+    return _s(_encode_crdt_document(title))
+
+
+def new_list(name: str, title: str, color: str = "#FF9500") -> dict[str, Any]:
+    return _list(name, title, color, [])
+
+
+def calls_to(apple: Any, endpoint: str) -> int:
+    return sum(1 for _method, path in apple.calls if path.endswith(endpoint))
 
 
 def bump_on_next_lookup(apple: Any, record_name: str) -> None:
@@ -262,13 +310,24 @@ def register(apple: Any) -> None:
         zones = []
         for zone_req in body["zones"]:
             types = zone_req.get("desiredRecordTypes")
-            rows = [r for r in st["records"].values() if not types or r["recordType"] in types]
             token = zone_req.get("syncToken") or ""
+            if token.startswith("seq-"):
+                since = int(token[4:])
+                stubs = zone_req.get("desiredKeys") == []
+                rows = []
+                for name, rev in st["rev"].items():
+                    record = st["records"].get(name)
+                    if rev > since and record is not None and (not types or record["recordType"] in types):
+                        rows.append({**record, "fields": {}} if stubs else dict(record))
+                rows += [{"recordName": name, "deleted": True, "zoneID": dict(ZONE)} for name, rev in st["tombs"].items() if rev > since]
+                zones.append({"zoneID": dict(ZONE), "records": rows, "moreComing": False, "syncToken": f"seq-{st['seq']}"})
+                continue
+            rows = [r for r in st["records"].values() if not types or r["recordType"] in types]
             start = int(token[4:]) if token.startswith("rst-") and token[4:].isdigit() else 0
             size = min(int(body.get("resultsLimit") or 200), int(st["page_size"]))
             chunk = rows[start:start + size]
             more = start + size < len(rows)
-            zones.append({"zoneID": dict(ZONE), "records": chunk, "moreComing": more, "syncToken": f"rst-{start + size if more else len(rows)}"})
+            zones.append({"zoneID": dict(ZONE), "records": chunk, "moreComing": more, "syncToken": f"rst-{start + size}" if more else f"seq-{st['seq']}"})
         return 200, {"zones": zones}
 
     @apple.route("POST", HOST, BASE + r"/records/query")
@@ -277,14 +336,20 @@ def register(apple: Any) -> None:
             return failed
         body = req.json()
         q = body["query"]
+        token = f"seq-{st['seq']}"
+        if q["recordType"] == "Lists":
+            if st["lists_query"] == "fail":
+                return 400, {"error": "fake apple: Lists is not queryable"}
+            rows = [] if st["lists_query"] == "empty" else [r for r in st["records"].values() if r["recordType"] == "List"]
+            return 200, {"records": rows, "syncToken": token}
         if q["recordType"] != "reminderList":
-            return 200, {"records": [], "syncToken": "rst-query"}
+            return 200, {"records": [], "syncToken": token}
         filters = {f["fieldName"]: f["fieldValue"]["value"] for f in q.get("filterBy", [])}
         rows = _compound(st, filters["List"]["recordName"], bool(filters.get("includeCompleted")))
         start = int(body.get("continuationMarker") or 0)
         size = min(int(body.get("resultsLimit") or 100), int(st["page_size"]))
         chunk = rows[start:start + size]
-        out: dict[str, Any] = {"records": chunk, "syncToken": "rst-query"}
+        out: dict[str, Any] = {"records": chunk, "syncToken": token}
         if start + size < len(rows):
             out["continuationMarker"] = str(start + size)
         return 200, out
@@ -347,6 +412,9 @@ def register(apple: Any) -> None:
             kind = op["operationType"]
             if kind in ("delete", "forceDelete"):
                 del st["records"][name]
+                st["seq"] += 1
+                st["rev"].pop(name, None)
+                st["tombs"][name] = st["seq"]
                 st["write_log"].append((kind, name))
                 out.append({"recordName": name, "deleted": True, "zoneID": dict(ZONE)})
                 continue
@@ -364,6 +432,7 @@ def register(apple: Any) -> None:
                 stored["parent"] = {"recordName": sent["parent"]["recordName"]}
             stored["recordChangeTag"] = next_tag()
             stored["modified"] = {"timestamp": now, "userRecordName": "_fakeuser0000", "deviceID": "FAKEDEVICE"}
+            _bump_seq(st, name)
             st["write_log"].append((kind, name))
             out.append(stored)
-        return 200, {"records": out, "syncToken": "rst-modify"}
+        return 200, {"records": out, "syncToken": f"seq-{st['seq']}"}

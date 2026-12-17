@@ -14,6 +14,8 @@ Conventions:
 - pyicloud has no call for a new list or a date alarm: those two write CloudKit records directly (see ``_create_list`` and
   ``_add_date_alarms``). Their field layout follows what pyicloud reads and what it writes for the sibling records, and has
   only been exercised against the in-process fake, not against Apple.
+- Reads go through ``reminders_cache`` (lists by sync-token delta, snapshots for 60 s, one cheap "anything changed?" call after that);
+  every write drops the snapshots, even a failed one. ``get`` always reads Apple.
 - Reminder text never reaches a log; exception messages of pyicloud are never forwarded.
 """
 
@@ -50,6 +52,7 @@ from pyicloud.services.reminders.models import (
 )
 
 from ..errors import SidecarError, map_exception
+from . import reminders_cache as cache
 
 _LIST_DEFAULT, _LIST_MAX = 100, 500
 _PRIORITY_TO_INT = {"none": 0, "high": 1, "medium": 5, "low": 9}
@@ -246,6 +249,20 @@ def _guarded(fn: Callable[[Any, dict[str, Any]], dict[str, Any]]) -> Callable[[A
     return wrapper
 
 
+def _writes(fn: Callable[[Any, dict[str, Any]], dict[str, Any]]) -> Callable[[Any, dict[str, Any]], dict[str, Any]]:
+    """A handler that writes: the cached snapshots are dropped afterwards, whatever the outcome (a failed write may have gone through
+    in part)."""
+
+    @functools.wraps(fn)
+    def wrapper(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return fn(ctx, params)
+        finally:
+            cache.invalidate_api(ctx.api)
+
+    return wrapper
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Output
 def _iso(value: datetime | None) -> str | None:
@@ -368,7 +385,7 @@ def _service(ctx: Any) -> Any:
 
 
 def _live_lists(svc: Any) -> list[RemindersList]:
-    return [item for item in svc.lists() if not item.deleted and not item.is_group]
+    return cache.live_lists(svc)
 
 
 def _pick_list(lists: list[RemindersList], list_id: str) -> RemindersList:
@@ -379,8 +396,8 @@ def _pick_list(lists: list[RemindersList], list_id: str) -> RemindersList:
     raise SidecarError("not_found", "List not found.")
 
 
-def _snapshot(svc: Any, rlist: RemindersList, *, include_completed: bool) -> Any:
-    return svc.list_reminders(rlist, include_completed=include_completed, results_limit=200, download_assets=False)
+def _snapshot(svc: Any, rlist: RemindersList, *, include_completed: bool, fresh: bool = False) -> Any:
+    return cache.snapshot(svc, rlist, include_completed=include_completed, fresh=fresh)
 
 
 def _live(snap: Any) -> list[Any]:
@@ -444,7 +461,7 @@ def get(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     reminder = _get_live(svc, _req_str(params, "id", max_len=300))
     context = RemindersList(id=reminder.list_id, title="", scope=reminder.scope, zone_name=reminder.zone_name, zone_owner=reminder.zone_owner)
-    snap = _snapshot(svc, context, include_completed=True)
+    snap = _snapshot(svc, context, include_completed=True, fresh=True)
     same = next((r for r in snap.reminders if r.id == reminder.id), None)
     row = _item_from_snapshot(same, snap) if same is not None else _item_by_lookups(svc, reminder)
     row["subtasks"] = [
@@ -596,6 +613,7 @@ def _set_url(svc: Any, reminder: Any, url: str | None) -> None:
 
 
 @_guarded
+@_writes
 def create(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     list_id = _req_str(params, "list_id", max_len=300)
@@ -640,6 +658,7 @@ def create(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
 
 
 @_guarded
+@_writes
 def update(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     reminder = _get_live(svc, _req_str(params, "id", max_len=300))
@@ -707,6 +726,7 @@ def update(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
 
 
 @_guarded
+@_writes
 def complete(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     reminder = _get_live(svc, _req_str(params, "id", max_len=300))
@@ -721,6 +741,7 @@ def complete(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
 
 
 @_guarded
+@_writes
 def delete(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     reminder = _get_live(svc, _req_str(params, "id", max_len=300))
@@ -729,6 +750,7 @@ def delete(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
 
 
 @_guarded
+@_writes
 def create_list(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
     svc = _service(ctx)
     name = _req_str(params, "name", max_len=200).strip()
@@ -740,6 +762,7 @@ def create_list(ctx: Any, params: dict[str, Any]) -> dict[str, Any]:
         if color_hex is None:
             raise _bad(f"color must be #RRGGBB or one of {', '.join(sorted(_NAMED_COLORS))}")
     created = _create_list(svc, name, color_hex)
+    cache.cache_of(svc).add_list(created)
     return {k: v for k, v in {"id": created.id, "name": created.title, "color": _color_out(created.color), "count": 0}.items() if v is not None}
 
 
