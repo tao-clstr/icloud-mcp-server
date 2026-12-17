@@ -9,7 +9,7 @@ export function detectLaunchCommand(): LaunchCommand {
   const here = fileURLToPath(import.meta.url);
   const hints = [here, process.argv[1] ?? ''];
   if (hints.some((p) => /[\\/]_npx[\\/]/.test(p) || /[\\/]npx[\\/]cache[\\/]/i.test(p))) {
-    return { command: 'npx', args: ['-y', 'github:tao-clstr/icloud-mcp-server', 'stdio'] };
+    return { command: 'npx', args: ['-y', 'icloud-mcp-server', 'stdio'] };
   }
   const entry = resolve(dirname(here), '..', 'dist', 'index.js');
   return { command: process.execPath, args: [entry, 'stdio'] };

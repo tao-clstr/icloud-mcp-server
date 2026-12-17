@@ -72,7 +72,7 @@ describe('installService', () => {
   });
   it('refuses an npx install', async () => {
     await expect(installService(opts({ scriptPath: '/Users/x/.npm/_npx/abc/node_modules/icloud-mcp-server/dist/index.js' })))
-      .rejects.toThrow('Install globally first: npm i -g github:tao-clstr/icloud-mcp-server');
+      .rejects.toThrow('Install globally first: npm i -g icloud-mcp-server');
     expect(calls).toEqual([]);
   });
   it('refuses a relative script path', async () => {

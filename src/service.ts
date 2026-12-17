@@ -100,7 +100,7 @@ export function resolveScriptPath(o: ServiceOpts = {}): string {
   if (!p) throw new UserError('Cannot determine the script path.');
   if (!o.scriptPath) { try { p = realpathSync(p); } catch { /* keep as is */ } }
   if (!isAbsolute(p)) throw new UserError('Cannot determine an absolute script path.');
-  if (/[\\/]_npx[\\/]/.test(p)) throw new UserError('Install globally first: npm i -g github:tao-clstr/icloud-mcp-server');
+  if (/[\\/]_npx[\\/]/.test(p)) throw new UserError('Install globally first: npm i -g icloud-mcp-server');
   return p;
 }
 

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-12-17
+
+- The configuration printed by `setup` and the `npx` launch command now use the npm package (`npx -y icloud-mcp-server stdio`) instead of `github:tao-clstr/icloud-mcp-server`. The "install globally first" message says `npm i -g icloud-mcp-server`.
+- Releases are published from GitHub Actions with npm Trusted Publishing (OIDC, provenance), no stored token.
+
+## 0.2.0 (npm, 2026-12-17): first npm release, adds to the GitHub 0.2.0 below
 
 ### VPS mode (Docker): a fourth way to run it
 - New mode for a Linux server with no Mac: one Docker container (`docker/Dockerfile`, `linux/amd64` and `linux/arm64`) runs the Node server and a Python sidecar that embeds [pyicloud](https://github.com/timlaing/pyicloud) (MIT, pinned to 2026.12.3; dependencies pinned with hashes in `sidecar/requirements.lock`), called with JSON-RPC over stdio. Reminders, Notes, Photos and iCloud Drive go through the iCloud web services; Mail, Calendar and Contacts keep the official protocols (IMAP/SMTP, CalDAV, CardDAV) with an optional app-specific password, and their tools are hidden without it.

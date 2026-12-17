@@ -1,6 +1,6 @@
 {
   "name": "icloud-mcp-server",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Apple MCP server: connect iCloud Mail, Calendar, Contacts, Reminders, Apple Notes, iMessage, Photos (view, search, OCR), Shortcuts and iCloud Drive to Claude, Cursor and ChatGPT. Native on Mac, a Docker image for a Linux VPS (Photos, Notes, iCloud Drive, Reminders without a Mac), or a free Cloudflare Worker for iCloud.",
   "license": "MIT",
   "type": "module",
