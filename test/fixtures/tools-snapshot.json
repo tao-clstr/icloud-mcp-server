@@ -1,0 +1,3141 @@
+{
+ "normal": [
+  {
+   "name": "mail_list_folders",
+   "title": "List mail folders",
+   "description": "Lists the mailbox folders of the account with message and unread counts.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only the folders of this account (display name or id)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "List mail folders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_search",
+   "title": "Search mail",
+   "description": "Searches messages in one folder (default INBOX) and returns summaries, newest first. All filters are optional and combined with AND.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "default": "INBOX",
+      "description": "Folder path, default INBOX",
+      "type": "string",
+      "minLength": 1
+     },
+     "text": {
+      "description": "Text to find in headers or body",
+      "type": "string"
+     },
+     "from": {
+      "description": "Sender contains",
+      "type": "string"
+     },
+     "to": {
+      "description": "Recipient contains",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Subject contains",
+      "type": "string"
+     },
+     "since": {
+      "type": "string",
+      "description": "Received on or after (ISO 8601)"
+     },
+     "before": {
+      "type": "string",
+      "description": "Received before (ISO 8601)"
+     },
+     "unseen_only": {
+      "description": "Only unread messages",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20, max 100",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "search_body": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Also scan the downloaded bodies of the most recent candidates for text (slower)",
+      "type": "boolean"
+     },
+     "all_folders": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Search every folder of every account and ignore folder",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search mail",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_read",
+   "title": "Read a mail message",
+   "description": "Reads one message by folder and UID, with its text truncated to max_chars. Attachments are listed (name, type, size) but not downloaded.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID in that folder"
+     },
+     "max_chars": {
+      "default": 20000,
+      "description": "Max body characters, default 20000",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "folder",
+     "uid"
+    ]
+   },
+   "annotations": {
+    "title": "Read a mail message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_mark_read",
+   "title": "Mark mail read or unread",
+   "description": "Sets or clears the read flag of one message. Idempotent; no content is changed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID"
+     },
+     "seen": {
+      "default": true,
+      "description": "true = read (default), false = unread",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "folder",
+     "uid"
+    ]
+   },
+   "annotations": {
+    "title": "Mark mail read or unread",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_move",
+   "title": "Move mail to a folder",
+   "description": "Moves one message to another folder, which changes its folder and UID; nothing is deleted. Moving to Trash or Archive counts as such a change.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Source folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID"
+     },
+     "destination": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Destination folder path"
+     }
+    },
+    "required": [
+     "folder",
+     "uid",
+     "destination"
+    ]
+   },
+   "annotations": {
+    "title": "Move mail to a folder",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_create_draft",
+   "title": "Create a mail draft",
+   "description": "Saves a new message in the Drafts folder without sending it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "to": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      },
+      "description": "Recipient emails (1 to 50)"
+     },
+     "cc": {
+      "description": "Cc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "bcc": {
+      "description": "Bcc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "subject": {
+      "type": "string",
+      "maxLength": 998,
+      "description": "Subject line"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Plain-text body (max 100000 chars)"
+     },
+     "html": {
+      "description": "Optional HTML body",
+      "type": "string",
+      "maxLength": 100000
+     },
+     "in_reply_to": {
+      "description": "Message-ID being replied to",
+      "type": "string"
+     },
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sender account (display name or id); default: the default account of the app",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "to",
+     "subject",
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Create a mail draft",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_send",
+   "title": "Send an email",
+   "description": "Sends an email immediately and irreversibly from the user's iCloud account. Confirm recipients and content with the user first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "to": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      },
+      "description": "Recipient emails (1 to 50)"
+     },
+     "cc": {
+      "description": "Cc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "bcc": {
+      "description": "Bcc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "subject": {
+      "type": "string",
+      "maxLength": 998,
+      "description": "Subject line"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Plain-text body (max 100000 chars)"
+     },
+     "html": {
+      "description": "Optional HTML body",
+      "type": "string",
+      "maxLength": 100000
+     },
+     "in_reply_to": {
+      "description": "Message-ID being replied to",
+      "type": "string"
+     },
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sender account (display name or id); default: the default account of the app",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "to",
+     "subject",
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Send an email",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_calendars",
+   "title": "List calendars",
+   "description": "Lists the calendars of the account with id, name and whether they are read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List calendars",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_events",
+   "title": "List calendar events",
+   "description": "Lists events between start and end (recurring events expanded), for one calendar or for all calendars when calendar_id is omitted.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "calendar_id": {
+      "description": "Calendar id; omit for all calendars",
+      "type": "string"
+     },
+     "start": {
+      "type": "string",
+      "description": "Window start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "Window end (ISO 8601)"
+     },
+     "calendar_ids": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Several calendars at once (ids or names); combined with calendar_id",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Keep events whose title, location or notes contain this text",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "timezone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. IANA time zone used to read dates without an offset",
+      "type": "string",
+      "maxLength": 64
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many events (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of events to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "annotations": {
+    "title": "List calendar events",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_create_event",
+   "title": "Create a calendar event",
+   "description": "Creates a new event in the given calendar.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "calendar_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target calendar id"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event title"
+     },
+     "start": {
+      "type": "string",
+      "description": "Start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "End (ISO 8601)"
+     },
+     "all_day": {
+      "description": "All-day event",
+      "type": "boolean"
+     },
+     "location": {
+      "description": "Location",
+      "type": "string"
+     },
+     "description": {
+      "description": "Notes",
+      "type": "string"
+     },
+     "timezone": {
+      "description": "IANA time zone, e.g. Europe/Paris",
+      "type": "string"
+     },
+     "attendees": {
+      "description": "Attendee emails",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "url": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. URL attached to the event",
+      "type": "string",
+      "maxLength": 2000,
+      "format": "uri"
+     },
+     "alarms": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Alerts, as minutes before the start, e.g. [10, 1440] (replaces the existing alerts on update)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 40320
+      }
+     },
+     "recurrence": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Simple recurrence rule; omit for a one-off event",
+      "type": "object",
+      "properties": {
+       "frequency": {
+        "type": "string",
+        "enum": [
+         "daily",
+         "weekly",
+         "monthly",
+         "yearly"
+        ],
+        "description": "Repeat unit"
+       },
+       "interval": {
+        "description": "Every N units, default 1",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 999
+       },
+       "days_of_week": {
+        "description": "Weekly only",
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+         ]
+        }
+       },
+       "count": {
+        "description": "Total occurrences; not with until",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000
+       },
+       "until": {
+        "type": "string",
+        "description": "Last possible occurrence (ISO 8601); not with count"
+       }
+      },
+      "required": [
+       "frequency"
+      ]
+     }
+    },
+    "required": [
+     "calendar_id",
+     "title",
+     "start"
+    ]
+   },
+   "annotations": {
+    "title": "Create a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_update_event",
+   "title": "Update a calendar event",
+   "description": "Overwrites the provided fields of an existing event; omitted fields are left unchanged.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event id"
+     },
+     "title": {
+      "description": "New title",
+      "type": "string",
+      "minLength": 1
+     },
+     "start": {
+      "type": "string",
+      "description": "New start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "End (ISO 8601)"
+     },
+     "all_day": {
+      "description": "All-day event",
+      "type": "boolean"
+     },
+     "location": {
+      "description": "Location",
+      "type": "string"
+     },
+     "description": {
+      "description": "Notes",
+      "type": "string"
+     },
+     "timezone": {
+      "description": "IANA time zone, e.g. Europe/Paris",
+      "type": "string"
+     },
+     "attendees": {
+      "description": "Attendee emails",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "url": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. URL attached to the event",
+      "type": "string",
+      "maxLength": 2000,
+      "format": "uri"
+     },
+     "alarms": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Alerts, as minutes before the start, e.g. [10, 1440] (replaces the existing alerts on update)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 40320
+      }
+     },
+     "recurrence": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Simple recurrence rule; omit for a one-off event",
+      "type": "object",
+      "properties": {
+       "frequency": {
+        "type": "string",
+        "enum": [
+         "daily",
+         "weekly",
+         "monthly",
+         "yearly"
+        ],
+        "description": "Repeat unit"
+       },
+       "interval": {
+        "description": "Every N units, default 1",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 999
+       },
+       "days_of_week": {
+        "description": "Weekly only",
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+         ]
+        }
+       },
+       "count": {
+        "description": "Total occurrences; not with until",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000
+       },
+       "until": {
+        "type": "string",
+        "description": "Last possible occurrence (ISO 8601); not with count"
+       }
+      },
+      "required": [
+       "frequency"
+      ]
+     },
+     "span": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. this_event (default) or future_events for a recurring event",
+      "type": "string",
+      "enum": [
+       "this_event",
+       "future_events"
+      ]
+     },
+     "calendar_id": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Move the event to this calendar",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "clear_fields": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Fields to clear",
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "location",
+        "description",
+        "url",
+        "recurrence"
+       ]
+      }
+     }
+    },
+    "required": [
+     "event_id"
+    ]
+   },
+   "annotations": {
+    "title": "Update a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_delete_event",
+   "title": "Delete a calendar event",
+   "description": "Permanently deletes one event. Confirm with the user first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event id"
+     },
+     "span": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. this_event (default) or future_events: this and all later occurrences of a recurring event",
+      "type": "string",
+      "enum": [
+       "this_event",
+       "future_events"
+      ]
+     }
+    },
+    "required": [
+     "event_id"
+    ]
+   },
+   "annotations": {
+    "title": "Delete a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_search",
+   "title": "Search contacts",
+   "description": "Searches contacts by name, email, phone or organisation.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Search text; required unless a filter below is given and supported",
+      "type": "string",
+      "minLength": 1
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Part of a first, last or full name",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "email": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Full or partial email address",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "phone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Phone number in any format (at least 4 digits)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "organization": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Company name or part of it",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search contacts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_get",
+   "title": "Get a contact",
+   "description": "Returns the full record of one contact.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Contact id"
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get a contact",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_create",
+   "title": "Create a contact",
+   "description": "Creates a new contact. At least one of given_name, family_name, full_name or org is required.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "given_name": {
+      "description": "First name",
+      "type": "string"
+     },
+     "family_name": {
+      "description": "Last name",
+      "type": "string"
+     },
+     "full_name": {
+      "description": "Display name",
+      "type": "string"
+     },
+     "org": {
+      "description": "Organisation",
+      "type": "string"
+     },
+     "emails": {
+      "description": "Email addresses",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "phones": {
+      "description": "Phone numbers",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "note": {
+      "description": "Note",
+      "type": "string"
+     },
+     "birthday": {
+      "description": "Birthday, YYYY-MM-DD",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "middle_name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Middle name",
+      "type": "string",
+      "maxLength": 200
+     },
+     "name_prefix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name prefix, e.g. Dr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "name_suffix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name suffix, e.g. Jr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "nickname": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Nickname",
+      "type": "string",
+      "maxLength": 200
+     },
+     "department": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Department",
+      "type": "string",
+      "maxLength": 300
+     },
+     "job_title": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Job title",
+      "type": "string",
+      "maxLength": 300
+     },
+     "addresses": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Postal addresses (replaces the stored list on update)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "street": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "city": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "state": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "postal_code": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "country": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "iso_country_code": {
+         "description": "Two-letter country code",
+         "type": "string",
+         "maxLength": 2
+        }
+       }
+      }
+     },
+     "urls": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Web URLs with optional labels (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "description": "Label such as mobile, home, work",
+         "type": "string",
+         "maxLength": 60
+        },
+        "value": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "value"
+       ]
+      }
+     },
+     "social_profiles": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Social profiles (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "service": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "username": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "url": {
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "service",
+        "username"
+       ]
+      }
+     },
+     "container_id": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Account to create the contact in; default account when omitted",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "Create a contact",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_update",
+   "title": "Update a contact",
+   "description": "Overwrites the provided fields of an existing contact; omitted fields are left unchanged.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Contact id"
+     },
+     "given_name": {
+      "description": "First name",
+      "type": "string"
+     },
+     "family_name": {
+      "description": "Last name",
+      "type": "string"
+     },
+     "full_name": {
+      "description": "Display name",
+      "type": "string"
+     },
+     "org": {
+      "description": "Organisation",
+      "type": "string"
+     },
+     "emails": {
+      "description": "Email addresses",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "phones": {
+      "description": "Phone numbers",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "note": {
+      "description": "Note",
+      "type": "string"
+     },
+     "birthday": {
+      "description": "Birthday, YYYY-MM-DD",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "middle_name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Middle name",
+      "type": "string",
+      "maxLength": 200
+     },
+     "name_prefix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name prefix, e.g. Dr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "name_suffix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name suffix, e.g. Jr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "nickname": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Nickname",
+      "type": "string",
+      "maxLength": 200
+     },
+     "department": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Department",
+      "type": "string",
+      "maxLength": 300
+     },
+     "job_title": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Job title",
+      "type": "string",
+      "maxLength": 300
+     },
+     "addresses": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Postal addresses (replaces the stored list on update)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "street": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "city": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "state": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "postal_code": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "country": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "iso_country_code": {
+         "description": "Two-letter country code",
+         "type": "string",
+         "maxLength": 2
+        }
+       }
+      }
+     },
+     "urls": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Web URLs with optional labels (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "description": "Label such as mobile, home, work",
+         "type": "string",
+         "maxLength": 60
+        },
+        "value": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "value"
+       ]
+      }
+     },
+     "social_profiles": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Social profiles (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "service": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "username": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "url": {
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "service",
+        "username"
+       ]
+      }
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   },
+   "annotations": {
+    "title": "Update a contact",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list_lists",
+   "title": "List reminder lists",
+   "description": "Lists reminder lists. If the account does not expose reminders over CalDAV, returns an empty list with unavailable_reason. Accounts upgraded in iOS 13+ often show one placeholder list (named with a warning sign) holding only an Apple notice (Where are my reminders?): that is not real data.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List reminder lists",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list",
+   "title": "List reminders",
+   "description": "Lists reminders of one list, or of all lists when list_id is omitted. Completed reminders are excluded unless requested.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "list_id": {
+      "description": "List id; omit for all lists",
+      "type": "string"
+     },
+     "include_completed": {
+      "default": false,
+      "description": "Include completed reminders",
+      "type": "boolean"
+     },
+     "status": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. open, completed or all; overrides include_completed",
+      "type": "string",
+      "enum": [
+       "open",
+       "completed",
+       "all"
+      ]
+     },
+     "due_from": {
+      "type": "string",
+      "description": "Only reminders due on or after this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "due_to": {
+      "type": "string",
+      "description": "Only reminders due on or before this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Text to find in the title or notes",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "priority": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only this priority",
+      "type": "string",
+      "enum": [
+       "none",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "sort": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort key (default due)",
+      "type": "string",
+      "enum": [
+       "due",
+       "priority",
+       "title",
+       "created"
+      ]
+     },
+     "order": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort direction (default asc)",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many reminders (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of reminders to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    }
+   },
+   "annotations": {
+    "title": "List reminders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ],
+ "readOnly": [
+  {
+   "name": "mail_list_folders",
+   "title": "List mail folders",
+   "description": "Lists the mailbox folders of the account with message and unread counts.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only the folders of this account (display name or id)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "List mail folders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_search",
+   "title": "Search mail",
+   "description": "Searches messages in one folder (default INBOX) and returns summaries, newest first. All filters are optional and combined with AND.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "default": "INBOX",
+      "description": "Folder path, default INBOX",
+      "type": "string",
+      "minLength": 1
+     },
+     "text": {
+      "description": "Text to find in headers or body",
+      "type": "string"
+     },
+     "from": {
+      "description": "Sender contains",
+      "type": "string"
+     },
+     "to": {
+      "description": "Recipient contains",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Subject contains",
+      "type": "string"
+     },
+     "since": {
+      "type": "string",
+      "description": "Received on or after (ISO 8601)"
+     },
+     "before": {
+      "type": "string",
+      "description": "Received before (ISO 8601)"
+     },
+     "unseen_only": {
+      "description": "Only unread messages",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20, max 100",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "search_body": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Also scan the downloaded bodies of the most recent candidates for text (slower)",
+      "type": "boolean"
+     },
+     "all_folders": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Search every folder of every account and ignore folder",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search mail",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_read",
+   "title": "Read a mail message",
+   "description": "Reads one message by folder and UID, with its text truncated to max_chars. Attachments are listed (name, type, size) but not downloaded.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID in that folder"
+     },
+     "max_chars": {
+      "default": 20000,
+      "description": "Max body characters, default 20000",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "folder",
+     "uid"
+    ]
+   },
+   "annotations": {
+    "title": "Read a mail message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_calendars",
+   "title": "List calendars",
+   "description": "Lists the calendars of the account with id, name and whether they are read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List calendars",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_events",
+   "title": "List calendar events",
+   "description": "Lists events between start and end (recurring events expanded), for one calendar or for all calendars when calendar_id is omitted.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "calendar_id": {
+      "description": "Calendar id; omit for all calendars",
+      "type": "string"
+     },
+     "start": {
+      "type": "string",
+      "description": "Window start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "Window end (ISO 8601)"
+     },
+     "calendar_ids": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Several calendars at once (ids or names); combined with calendar_id",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Keep events whose title, location or notes contain this text",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "timezone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. IANA time zone used to read dates without an offset",
+      "type": "string",
+      "maxLength": 64
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many events (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of events to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "annotations": {
+    "title": "List calendar events",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_search",
+   "title": "Search contacts",
+   "description": "Searches contacts by name, email, phone or organisation.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Search text; required unless a filter below is given and supported",
+      "type": "string",
+      "minLength": 1
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Part of a first, last or full name",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "email": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Full or partial email address",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "phone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Phone number in any format (at least 4 digits)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "organization": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Company name or part of it",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search contacts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_get",
+   "title": "Get a contact",
+   "description": "Returns the full record of one contact.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Contact id"
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get a contact",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list_lists",
+   "title": "List reminder lists",
+   "description": "Lists reminder lists. If the account does not expose reminders over CalDAV, returns an empty list with unavailable_reason. Accounts upgraded in iOS 13+ often show one placeholder list (named with a warning sign) holding only an Apple notice (Where are my reminders?): that is not real data.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List reminder lists",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list",
+   "title": "List reminders",
+   "description": "Lists reminders of one list, or of all lists when list_id is omitted. Completed reminders are excluded unless requested.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "list_id": {
+      "description": "List id; omit for all lists",
+      "type": "string"
+     },
+     "include_completed": {
+      "default": false,
+      "description": "Include completed reminders",
+      "type": "boolean"
+     },
+     "status": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. open, completed or all; overrides include_completed",
+      "type": "string",
+      "enum": [
+       "open",
+       "completed",
+       "all"
+      ]
+     },
+     "due_from": {
+      "type": "string",
+      "description": "Only reminders due on or after this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "due_to": {
+      "type": "string",
+      "description": "Only reminders due on or before this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Text to find in the title or notes",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "priority": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only this priority",
+      "type": "string",
+      "enum": [
+       "none",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "sort": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort key (default due)",
+      "type": "string",
+      "enum": [
+       "due",
+       "priority",
+       "title",
+       "created"
+      ]
+     },
+     "order": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort direction (default asc)",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many reminders (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of reminders to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    }
+   },
+   "annotations": {
+    "title": "List reminders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ],
+ "sendDisabled": [
+  {
+   "name": "mail_list_folders",
+   "title": "List mail folders",
+   "description": "Lists the mailbox folders of the account with message and unread counts.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only the folders of this account (display name or id)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "List mail folders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_search",
+   "title": "Search mail",
+   "description": "Searches messages in one folder (default INBOX) and returns summaries, newest first. All filters are optional and combined with AND.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "default": "INBOX",
+      "description": "Folder path, default INBOX",
+      "type": "string",
+      "minLength": 1
+     },
+     "text": {
+      "description": "Text to find in headers or body",
+      "type": "string"
+     },
+     "from": {
+      "description": "Sender contains",
+      "type": "string"
+     },
+     "to": {
+      "description": "Recipient contains",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Subject contains",
+      "type": "string"
+     },
+     "since": {
+      "type": "string",
+      "description": "Received on or after (ISO 8601)"
+     },
+     "before": {
+      "type": "string",
+      "description": "Received before (ISO 8601)"
+     },
+     "unseen_only": {
+      "description": "Only unread messages",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20, max 100",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "search_body": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Also scan the downloaded bodies of the most recent candidates for text (slower)",
+      "type": "boolean"
+     },
+     "all_folders": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Search every folder of every account and ignore folder",
+      "type": "boolean"
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search mail",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_read",
+   "title": "Read a mail message",
+   "description": "Reads one message by folder and UID, with its text truncated to max_chars. Attachments are listed (name, type, size) but not downloaded.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID in that folder"
+     },
+     "max_chars": {
+      "default": 20000,
+      "description": "Max body characters, default 20000",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "folder",
+     "uid"
+    ]
+   },
+   "annotations": {
+    "title": "Read a mail message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_mark_read",
+   "title": "Mark mail read or unread",
+   "description": "Sets or clears the read flag of one message. Idempotent; no content is changed.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID"
+     },
+     "seen": {
+      "default": true,
+      "description": "true = read (default), false = unread",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "folder",
+     "uid"
+    ]
+   },
+   "annotations": {
+    "title": "Mark mail read or unread",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_move",
+   "title": "Move mail to a folder",
+   "description": "Moves one message to another folder, which changes its folder and UID; nothing is deleted. Moving to Trash or Archive counts as such a change.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Source folder path"
+     },
+     "uid": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Message UID"
+     },
+     "destination": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Destination folder path"
+     }
+    },
+    "required": [
+     "folder",
+     "uid",
+     "destination"
+    ]
+   },
+   "annotations": {
+    "title": "Move mail to a folder",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "mail_create_draft",
+   "title": "Create a mail draft",
+   "description": "Saves a new message in the Drafts folder without sending it.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "to": {
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      },
+      "description": "Recipient emails (1 to 50)"
+     },
+     "cc": {
+      "description": "Cc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "bcc": {
+      "description": "Bcc emails",
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "subject": {
+      "type": "string",
+      "maxLength": 998,
+      "description": "Subject line"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Plain-text body (max 100000 chars)"
+     },
+     "html": {
+      "description": "Optional HTML body",
+      "type": "string",
+      "maxLength": 100000
+     },
+     "in_reply_to": {
+      "description": "Message-ID being replied to",
+      "type": "string"
+     },
+     "account": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sender account (display name or id); default: the default account of the app",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "to",
+     "subject",
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Create a mail draft",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_calendars",
+   "title": "List calendars",
+   "description": "Lists the calendars of the account with id, name and whether they are read-only.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List calendars",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_list_events",
+   "title": "List calendar events",
+   "description": "Lists events between start and end (recurring events expanded), for one calendar or for all calendars when calendar_id is omitted.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "calendar_id": {
+      "description": "Calendar id; omit for all calendars",
+      "type": "string"
+     },
+     "start": {
+      "type": "string",
+      "description": "Window start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "Window end (ISO 8601)"
+     },
+     "calendar_ids": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Several calendars at once (ids or names); combined with calendar_id",
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      }
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Keep events whose title, location or notes contain this text",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "timezone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. IANA time zone used to read dates without an offset",
+      "type": "string",
+      "maxLength": 64
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many events (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of events to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    },
+    "required": [
+     "start",
+     "end"
+    ]
+   },
+   "annotations": {
+    "title": "List calendar events",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_create_event",
+   "title": "Create a calendar event",
+   "description": "Creates a new event in the given calendar.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "calendar_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target calendar id"
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event title"
+     },
+     "start": {
+      "type": "string",
+      "description": "Start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "End (ISO 8601)"
+     },
+     "all_day": {
+      "description": "All-day event",
+      "type": "boolean"
+     },
+     "location": {
+      "description": "Location",
+      "type": "string"
+     },
+     "description": {
+      "description": "Notes",
+      "type": "string"
+     },
+     "timezone": {
+      "description": "IANA time zone, e.g. Europe/Paris",
+      "type": "string"
+     },
+     "attendees": {
+      "description": "Attendee emails",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "url": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. URL attached to the event",
+      "type": "string",
+      "maxLength": 2000,
+      "format": "uri"
+     },
+     "alarms": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Alerts, as minutes before the start, e.g. [10, 1440] (replaces the existing alerts on update)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 40320
+      }
+     },
+     "recurrence": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Simple recurrence rule; omit for a one-off event",
+      "type": "object",
+      "properties": {
+       "frequency": {
+        "type": "string",
+        "enum": [
+         "daily",
+         "weekly",
+         "monthly",
+         "yearly"
+        ],
+        "description": "Repeat unit"
+       },
+       "interval": {
+        "description": "Every N units, default 1",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 999
+       },
+       "days_of_week": {
+        "description": "Weekly only",
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+         ]
+        }
+       },
+       "count": {
+        "description": "Total occurrences; not with until",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000
+       },
+       "until": {
+        "type": "string",
+        "description": "Last possible occurrence (ISO 8601); not with count"
+       }
+      },
+      "required": [
+       "frequency"
+      ]
+     }
+    },
+    "required": [
+     "calendar_id",
+     "title",
+     "start"
+    ]
+   },
+   "annotations": {
+    "title": "Create a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_update_event",
+   "title": "Update a calendar event",
+   "description": "Overwrites the provided fields of an existing event; omitted fields are left unchanged.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event id"
+     },
+     "title": {
+      "description": "New title",
+      "type": "string",
+      "minLength": 1
+     },
+     "start": {
+      "type": "string",
+      "description": "New start (ISO 8601)"
+     },
+     "end": {
+      "type": "string",
+      "description": "End (ISO 8601)"
+     },
+     "all_day": {
+      "description": "All-day event",
+      "type": "boolean"
+     },
+     "location": {
+      "description": "Location",
+      "type": "string"
+     },
+     "description": {
+      "description": "Notes",
+      "type": "string"
+     },
+     "timezone": {
+      "description": "IANA time zone, e.g. Europe/Paris",
+      "type": "string"
+     },
+     "attendees": {
+      "description": "Attendee emails",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "url": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. URL attached to the event",
+      "type": "string",
+      "maxLength": 2000,
+      "format": "uri"
+     },
+     "alarms": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Alerts, as minutes before the start, e.g. [10, 1440] (replaces the existing alerts on update)",
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 40320
+      }
+     },
+     "recurrence": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Simple recurrence rule; omit for a one-off event",
+      "type": "object",
+      "properties": {
+       "frequency": {
+        "type": "string",
+        "enum": [
+         "daily",
+         "weekly",
+         "monthly",
+         "yearly"
+        ],
+        "description": "Repeat unit"
+       },
+       "interval": {
+        "description": "Every N units, default 1",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 999
+       },
+       "days_of_week": {
+        "description": "Weekly only",
+        "maxItems": 7,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+         ]
+        }
+       },
+       "count": {
+        "description": "Total occurrences; not with until",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5000
+       },
+       "until": {
+        "type": "string",
+        "description": "Last possible occurrence (ISO 8601); not with count"
+       }
+      },
+      "required": [
+       "frequency"
+      ]
+     },
+     "span": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. this_event (default) or future_events for a recurring event",
+      "type": "string",
+      "enum": [
+       "this_event",
+       "future_events"
+      ]
+     },
+     "calendar_id": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Move the event to this calendar",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "clear_fields": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Fields to clear",
+      "minItems": 1,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "location",
+        "description",
+        "url",
+        "recurrence"
+       ]
+      }
+     }
+    },
+    "required": [
+     "event_id"
+    ]
+   },
+   "annotations": {
+    "title": "Update a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "calendar_delete_event",
+   "title": "Delete a calendar event",
+   "description": "Permanently deletes one event. Confirm with the user first.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Event id"
+     },
+     "span": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. this_event (default) or future_events: this and all later occurrences of a recurring event",
+      "type": "string",
+      "enum": [
+       "this_event",
+       "future_events"
+      ]
+     }
+    },
+    "required": [
+     "event_id"
+    ]
+   },
+   "annotations": {
+    "title": "Delete a calendar event",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_search",
+   "title": "Search contacts",
+   "description": "Searches contacts by name, email, phone or organisation.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "query": {
+      "description": "Search text; required unless a filter below is given and supported",
+      "type": "string",
+      "minLength": 1
+     },
+     "limit": {
+      "default": 20,
+      "description": "Max results, default 20",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     },
+     "name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Part of a first, last or full name",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "email": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Full or partial email address",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "phone": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Phone number in any format (at least 4 digits)",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+     },
+     "organization": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Company name or part of it",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search contacts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_get",
+   "title": "Get a contact",
+   "description": "Returns the full record of one contact.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Contact id"
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get a contact",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_create",
+   "title": "Create a contact",
+   "description": "Creates a new contact. At least one of given_name, family_name, full_name or org is required.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "given_name": {
+      "description": "First name",
+      "type": "string"
+     },
+     "family_name": {
+      "description": "Last name",
+      "type": "string"
+     },
+     "full_name": {
+      "description": "Display name",
+      "type": "string"
+     },
+     "org": {
+      "description": "Organisation",
+      "type": "string"
+     },
+     "emails": {
+      "description": "Email addresses",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "phones": {
+      "description": "Phone numbers",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "note": {
+      "description": "Note",
+      "type": "string"
+     },
+     "birthday": {
+      "description": "Birthday, YYYY-MM-DD",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "middle_name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Middle name",
+      "type": "string",
+      "maxLength": 200
+     },
+     "name_prefix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name prefix, e.g. Dr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "name_suffix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name suffix, e.g. Jr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "nickname": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Nickname",
+      "type": "string",
+      "maxLength": 200
+     },
+     "department": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Department",
+      "type": "string",
+      "maxLength": 300
+     },
+     "job_title": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Job title",
+      "type": "string",
+      "maxLength": 300
+     },
+     "addresses": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Postal addresses (replaces the stored list on update)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "street": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "city": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "state": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "postal_code": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "country": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "iso_country_code": {
+         "description": "Two-letter country code",
+         "type": "string",
+         "maxLength": 2
+        }
+       }
+      }
+     },
+     "urls": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Web URLs with optional labels (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "description": "Label such as mobile, home, work",
+         "type": "string",
+         "maxLength": 60
+        },
+        "value": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "value"
+       ]
+      }
+     },
+     "social_profiles": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Social profiles (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "service": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "username": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "url": {
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "service",
+        "username"
+       ]
+      }
+     },
+     "container_id": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Account to create the contact in; default account when omitted",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    }
+   },
+   "annotations": {
+    "title": "Create a contact",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "contacts_update",
+   "title": "Update a contact",
+   "description": "Overwrites the provided fields of an existing contact; omitted fields are left unchanged.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Contact id"
+     },
+     "given_name": {
+      "description": "First name",
+      "type": "string"
+     },
+     "family_name": {
+      "description": "Last name",
+      "type": "string"
+     },
+     "full_name": {
+      "description": "Display name",
+      "type": "string"
+     },
+     "org": {
+      "description": "Organisation",
+      "type": "string"
+     },
+     "emails": {
+      "description": "Email addresses",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$"
+      }
+     },
+     "phones": {
+      "description": "Phone numbers",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 40
+      }
+     },
+     "note": {
+      "description": "Note",
+      "type": "string"
+     },
+     "birthday": {
+      "description": "Birthday, YYYY-MM-DD",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "middle_name": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Middle name",
+      "type": "string",
+      "maxLength": 200
+     },
+     "name_prefix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name prefix, e.g. Dr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "name_suffix": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Name suffix, e.g. Jr",
+      "type": "string",
+      "maxLength": 50
+     },
+     "nickname": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Nickname",
+      "type": "string",
+      "maxLength": 200
+     },
+     "department": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Department",
+      "type": "string",
+      "maxLength": 300
+     },
+     "job_title": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Job title",
+      "type": "string",
+      "maxLength": 300
+     },
+     "addresses": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Postal addresses (replaces the stored list on update)",
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "type": "string",
+         "maxLength": 60
+        },
+        "street": {
+         "type": "string",
+         "maxLength": 300
+        },
+        "city": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "state": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "postal_code": {
+         "type": "string",
+         "maxLength": 30
+        },
+        "country": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "iso_country_code": {
+         "description": "Two-letter country code",
+         "type": "string",
+         "maxLength": 2
+        }
+       }
+      }
+     },
+     "urls": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Web URLs with optional labels (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "label": {
+         "description": "Label such as mobile, home, work",
+         "type": "string",
+         "maxLength": 60
+        },
+        "value": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "value"
+       ]
+      }
+     },
+     "social_profiles": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Social profiles (replaces the stored list on update)",
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "service": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "username": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "url": {
+         "type": "string",
+         "maxLength": 500
+        }
+       },
+       "required": [
+        "service",
+        "username"
+       ]
+      }
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   },
+   "annotations": {
+    "title": "Update a contact",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list_lists",
+   "title": "List reminder lists",
+   "description": "Lists reminder lists. If the account does not expose reminders over CalDAV, returns an empty list with unavailable_reason. Accounts upgraded in iOS 13+ often show one placeholder list (named with a warning sign) holding only an Apple notice (Where are my reminders?): that is not real data.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "List reminder lists",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reminders_list",
+   "title": "List reminders",
+   "description": "Lists reminders of one list, or of all lists when list_id is omitted. Completed reminders are excluded unless requested.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+     "list_id": {
+      "description": "List id; omit for all lists",
+      "type": "string"
+     },
+     "include_completed": {
+      "default": false,
+      "description": "Include completed reminders",
+      "type": "boolean"
+     },
+     "status": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. open, completed or all; overrides include_completed",
+      "type": "string",
+      "enum": [
+       "open",
+       "completed",
+       "all"
+      ]
+     },
+     "due_from": {
+      "type": "string",
+      "description": "Only reminders due on or after this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "due_to": {
+      "type": "string",
+      "description": "Only reminders due on or before this moment (ISO 8601). Native macOS backend only; ignored with a note on the iCloud backend. "
+     },
+     "text": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Text to find in the title or notes",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "priority": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Only this priority",
+      "type": "string",
+      "enum": [
+       "none",
+       "low",
+       "medium",
+       "high"
+      ]
+     },
+     "sort": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort key (default due)",
+      "type": "string",
+      "enum": [
+       "due",
+       "priority",
+       "title",
+       "created"
+      ]
+     },
+     "order": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Sort direction (default asc)",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "limit": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Return one page of at most this many reminders (max 200) instead of all of them",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "offset": {
+      "description": "Native macOS backend only; ignored with a note on the iCloud backend. Number of reminders to skip, for paging with limit",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+     }
+    }
+   },
+   "annotations": {
+    "title": "List reminders",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

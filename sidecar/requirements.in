@@ -1,0 +1,4 @@
+# Direct dependencies of the sidecar, pinned. requirements.lock is generated from this file:
+#   ~/.local/bin/uv pip compile --universal --generate-hashes --python-version 3.11 requirements.in -o requirements.lock
+pyicloud==2026.12.3
+pillow==13.0.0

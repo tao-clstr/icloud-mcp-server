@@ -1,0 +1,9 @@
+{
+  // Probe Worker used to prove the DAV services run under workerd (see test/worker-dav.test.ts).
+  "name": "icloud-dav-probe",
+  "main": "davProbeWorker.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "OAUTH_STORE", "class_name": "OAuthStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OAuthStore"] }]
+}

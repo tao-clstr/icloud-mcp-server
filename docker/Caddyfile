@@ -1,0 +1,20 @@
+# Caddy obtains and renews the Let's Encrypt certificate for {$ICLOUD_MCP_DOMAIN} by itself.
+{$ICLOUD_MCP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy icloud-mcp:3000 {
+		# Do not buffer: MCP streams responses (SSE / streamable HTTP).
+		flush_interval -1
+		transport http {
+			read_timeout 10m
+		}
+	}
+}

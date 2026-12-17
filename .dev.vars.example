@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local runs (wrangler dev). Never commit .dev.vars.
+ICLOUD_APPLE_ID=
+ICLOUD_APP_PASSWORD=
+OWNER_CODE=
+# Optional: 1 = read-only tools only
+READ_ONLY=
+# Optional: From address for outgoing mail
+ICLOUD_SEND_FROM=
+# Optional: extra OAuth redirect URIs (comma or space separated, exact match), e.g. for Cursor or VS Code
+EXTRA_REDIRECT_URIS=

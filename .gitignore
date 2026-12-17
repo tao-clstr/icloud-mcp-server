@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+*.log
+.dev.vars
+.wrangler
+helper/.build
+bin/apple-mcp-helper
+.venv-sidecar
+__pycache__
+.pytest_cache
+docker/.env

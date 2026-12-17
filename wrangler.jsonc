@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "icloud-mcp-server",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // OAuth state lives in one SQLite-backed Durable Object: strongly consistent (KV is not) and free-plan compatible.
+  "durable_objects": { "bindings": [{ "name": "OAUTH_STORE", "class_name": "OAuthStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OAuthStore"] }]
+}

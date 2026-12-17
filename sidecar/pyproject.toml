@@ -1,0 +1,18 @@
+[project]
+name = "icloud-mcp-sidecar"
+version = "0.1.0"
+description = "JSON-RPC sidecar that embeds a pinned pyicloud for the VPS mode of icloud-mcp-server"
+requires-python = ">=3.11"
+dependencies = ["pyicloud==2026.12.3", "pillow==13.0.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["icloud_mcp_sidecar*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"

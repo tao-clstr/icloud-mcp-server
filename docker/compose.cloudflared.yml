@@ -1,0 +1,23 @@
+# Overlay: Cloudflare Tunnel (public HTTPS through Cloudflare, no open port).
+#   docker compose -f docker-compose.yml -f compose.cloudflared.yml up -d --build
+# Needs: a tunnel created in Cloudflare Zero Trust (Networks, Tunnels). Copy its token to .env, then in the
+# tunnel's "Public hostname" tab add: your hostname -> Service type HTTP, URL icloud-mcp:3000. In .env set:
+#   TUNNEL_TOKEN=...
+#   ICLOUD_MCP_PUBLIC_URL=https://<the hostname you added>
+services:
+  icloud-mcp:
+    ports: !override []
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    depends_on:
+      - icloud-mcp
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

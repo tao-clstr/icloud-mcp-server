@@ -1,0 +1,24 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+**/node_modules
+dist
+.env
+**/.env
+.dev.vars
+.wrangler
+.venv-sidecar
+**/.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+helper
+bin
+docs
+packaging
+test
+sidecar/tests
+*.log
+.DS_Store
+docker/.env

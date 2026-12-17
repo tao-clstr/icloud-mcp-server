@@ -1,0 +1,32 @@
+# Smithery configuration (prepared, not submitted). Local stdio server started with npx.
+# Apple MCP: on a Mac it uses the native backend (all accounts, Notes, Messages, Photos, Music, iCloud Drive, Safari, Shortcuts and more, no password);
+# elsewhere it uses iCloud over IMAP, CalDAV and CardDAV, which needs an Apple ID and an app-specific password.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      appleId:
+        type: string
+        description: Apple ID (email address). Only for the iCloud backend (Windows, Linux, or --backend icloud); not needed on a Mac.
+      appPassword:
+        type: string
+        description: App-specific password created at appleid.apple.com (Sign-In and Security, App-Specific Passwords). Only for the iCloud backend.
+      readOnly:
+        type: boolean
+        default: true
+        description: Disable every tool that writes (create, update, delete, move, send).
+      allowSend:
+        type: boolean
+        default: false
+        description: Mac native backend only. List mail_send and messages_send. Off by default.
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['-y', 'github:tao-clstr/icloud-mcp-server', 'stdio'].concat(config.allowSend ? ['--allow-send'] : []),
+      env: Object.assign(
+        { ICLOUD_MCP_READ_ONLY: config.readOnly === false ? '0' : '1' },
+        config.appleId ? { ICLOUD_APPLE_ID: config.appleId } : {},
+        config.appPassword ? { ICLOUD_APP_PASSWORD: config.appPassword } : {}
+      )
+    })

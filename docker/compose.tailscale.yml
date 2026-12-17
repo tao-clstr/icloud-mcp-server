@@ -1,0 +1,31 @@
+# Overlay: Tailscale Funnel (public HTTPS on your tailnet name, no domain, no open port).
+#   docker compose -f docker-compose.yml -f compose.tailscale.yml up -d --build
+# Needs: Funnel enabled for your tailnet (admin console: Access controls, "funnel" node attribute) and
+# HTTPS certificates enabled (DNS page). In .env set:
+#   TS_AUTHKEY=tskey-auth-...          (reusable or one-off auth key; tag it, e.g. tag:icloud-mcp)
+#   ICLOUD_MCP_PUBLIC_URL=https://icloud-mcp.<your-tailnet>.ts.net
+# (the hostname below is the machine name; check it with `docker compose exec tailscale tailscale status`)
+services:
+  icloud-mcp:
+    ports: !override []
+
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: icloud-mcp
+    restart: unless-stopped
+    depends_on:
+      - icloud-mcp
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/tailscale-serve.json
+      TS_USERSPACE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale-serve.json:/config/tailscale-serve.json:ro
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  tailscale-state:

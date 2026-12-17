@@ -1,0 +1,38 @@
+# icloud-mcp-server, VPS mode. Run from this folder:
+#   cp .env.example .env   # then edit it
+#   docker compose up -d --build
+# Add an HTTPS option with an overlay: -f docker-compose.yml -f compose.caddy.yml (or compose.tailscale.yml / compose.cloudflared.yml).
+# One-time Apple sign-in: docker compose exec -it icloud-mcp node dist/index.js setup --mode vps
+services:
+  icloud-mcp:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: icloud-mcp-server:local
+    container_name: icloud-mcp
+    env_file: .env
+    user: "10001:10001"
+    restart: unless-stopped
+    ports:
+      # Loopback only: the reverse proxy / tunnel is what exposes HTTPS.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - icloud-mcp-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /dev/shm:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "node", "dist/index.js", "vps", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  icloud-mcp-data:

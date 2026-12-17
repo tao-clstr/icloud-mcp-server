@@ -1,0 +1,53 @@
+name: Release
+# Runs when a version tag (v*) is pushed. It builds the Swift helper and attaches it to a GitHub Release.
+# It does not publish to npm: see the disabled job at the end.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  helper-release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal helper
+        run: swift build -c release --arch arm64 --arch x86_64 --package-path helper
+      - name: Sign ad hoc and archive
+        run: |
+          set -euo pipefail
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --package-path helper --show-bin-path)/apple-mcp-helper"
+          mkdir -p dist-helper
+          cp "$BIN" dist-helper/apple-mcp-helper
+          codesign --force -s - --entitlements helper/entitlements.plist dist-helper/apple-mcp-helper
+          codesign -v dist-helper/apple-mcp-helper
+          lipo -info dist-helper/apple-mcp-helper
+          tar -czf dist-helper/apple-mcp-helper-universal.tar.gz -C dist-helper apple-mcp-helper
+          (cd dist-helper && shasum -a 256 apple-mcp-helper-universal.tar.gz > apple-mcp-helper-universal.tar.gz.sha256)
+          cat dist-helper/apple-mcp-helper-universal.tar.gz.sha256
+      - name: Create the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-helper/apple-mcp-helper-universal.tar.gz
+            dist-helper/apple-mcp-helper-universal.tar.gz.sha256
+          generate_release_notes: true
+
+  # publish-npm: enable after the maintainer's go. Left commented on purpose: nothing is published to npm automatically.
+  # publish-npm:
+  #   needs: helper-release
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     contents: read
+  #     id-token: write
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 22
+  #         registry-url: https://registry.npmjs.org
+  #     - run: npm ci
+  #     - run: npm test
+  #     - run: npm publish --provenance --access public
+  #       env:
+  #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

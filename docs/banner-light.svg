@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="iCloud MCP: give Claude your iCloud, runs on your Mac">
+  <rect width="1280" height="320" rx="24" fill="#f5f5f7"/>
+  <g transform="translate(96 88)" fill="none" stroke="#0071e3" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 128h120a44 44 0 0 0 6-87.6A60 60 0 0 0 30 56a36 36 0 0 0-10 72z"/>
+  </g>
+  <text x="300" y="150" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="700" fill="#1d1d1f">iCloud MCP</text>
+  <text x="302" y="206" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="32" fill="#424245">Give Claude your iCloud. Runs on your Mac.</text>
+  <text x="302" y="256" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="24" fill="#0071e3">Mail · Calendar · Contacts · Reminders</text>
+</svg>

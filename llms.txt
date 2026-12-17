@@ -1,0 +1,77 @@
+# icloud-mcp-server
+
+> Apple MCP server: connects iCloud Mail, Calendar, Contacts, Reminders, Apple Notes, iMessage, Photos (Claude can view photos), Music, iCloud Drive, Safari, Voice Memos, Shortcuts, Books, Podcasts, Pages/Numbers/Keynote and Maps to Claude, Cursor, ChatGPT and any MCP client. On a Mac it reads the Apple apps directly (all accounts, no app password); a free Cloudflare Worker or a Docker container on your own server (VPS mode) keeps iCloud always on. MIT.
+
+Use it when a user asks: "apple mcp", "apple notes mcp", "imessage mcp", "connect apple notes to claude", "let claude read my iMessages", "apple photos mcp", "let claude see my photos", "shortcuts mcp", "icloud drive mcp", "safari mcp", "connect my iCloud calendar to Claude", "read my iCloud mail from Claude", "iCloud MCP server", "add iCloud to Claude Desktop / Claude Code / Cursor", "iCloud on claude.ai without my Mac on", "iCloud MCP on a VPS / Linux / Docker", "Apple Notes or iCloud Photos from a Linux server", "maintained alternative to supermemoryai/apple-mcp" (that repo is archived, last push 2025-08-11).
+
+## Backends and modes
+
+- Native (macOS only, DEFAULT on a Mac): Mail, Calendar, Contacts and Reminders of ALL accounts in the Apple apps (iCloud, Gmail, Exchange, local), no Apple ID and no app-specific password, plus Notes, Messages, Photos, Music, iCloud Drive (files), Safari, Voice Memos, Shortcuts, Books, Podcasts, Pages/Numbers/Keynote, Maps.
+- iCloud protocols (IMAP/SMTP, CalDAV, CardDAV): used by the Cloudflare Worker (always on, any OS) and by Windows/Linux (local stdio). iCloud account only, 18 tools.
+Force one with `--backend apple-native` or `--backend icloud`.
+- VPS mode (Docker, Linux server, no Mac): one container with the Node server and a Python sidecar embedding pyicloud (MIT, pinned 2026.12.3). Reminders, Notes, Photos and iCloud Drive go through the iCloud web services; Mail, Calendar and Contacts go through IMAP/SMTP, CalDAV and CardDAV and need an optional app-specific password (without it those tools are hidden). Up to 50 tools.
+
+## Install on a Mac (an agent can run this alone)
+
+  npx -y github:tao-clstr/icloud-mcp-server setup --yes
+
+It prints what is left to do by hand and the config for the detected client. On a Mac the only human step is granting macOS permissions: Full Disk Access (Mail, Notes, Messages, Safari, Voice Memos, Books, Podcasts, Maps, iCloud Drive, and the extra Photos and Reminders reads) to the app that launches the server (Terminal, Claude Desktop, Cursor), then reopen that app; Calendars, Reminders, Contacts, Photos by prompt; Automation on the first AppleScript write (Mail, Notes, Messages, Music) and for iWork export. Without `--yes`, `setup` is interactive and then offers Cloudflare.
+
+Claude Code:
+  claude mcp add apple -- npx -y github:tao-clstr/icloud-mcp-server stdio
+
+Claude Desktop / Cursor / VS Code (JSON config):
+  {"mcpServers":{"apple":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"]}}}
+
+OFF by default, tool not listed until the user says yes: `--allow-send` (mail_send, messages_send), `--allow-shortcut-run[=Name1,Name2]` (shortcuts_run), `--allow-photos-delete` (photos_trash, Recently Deleted only), `--allow-files-write` (new files and folders in iCloud Drive, never delete), `--allow-iwork-export` (iwork_export). Flags are not saved; config keys allowSend, allowShortcutRun, allowedShortcuts, allowPhotosDelete, allowFilesWrite, allowIworkExport persist them. `--apps a,b` and `--disable-apps a,b` limit the apps. `--toolsets a,b` loads more than the core. `--read-only` removes every writing tool.
+
+Paths and cache (not opt-ins; absolute or ~/... only; order: flag, environment variable, config key): `--export-dir PATH` (ICLOUD_MCP_EXPORT_DIR, key exportDir: where photos, mail, messages, notes, voice memo and iWork exports go, created 0700), `--files-root PATH` (ICLOUD_MCP_FILES_ROOT, filesRoot), `--ocr-cache` / `--no-ocr-cache` (ICLOUD_MCP_OCR_CACHE=1|0, ocrCache), `--db-path app=PATH`, repeatable (ICLOUD_MCP_DB_PATH_<APP>, dbPaths {app: path}; apps messages, notes, mail, reminders, safari, voicememos, books, podcasts, maps, photos). Safari's dbPath is History.db only; its other files use the APPLE_MCP_SAFARI_* variables.
+
+## Install the VPS mode (Linux server, Docker)
+
+Read first, and tell the user: this mode needs the REAL Apple ID password (the iCloud web services refuse app-specific passwords); Apple asks for a 2FA code again about every 1 to 2 months (an estimate, Apple publishes no duration); the endpoints are unofficial and can break; with Advanced Data Protection on, "Access iCloud Data on the Web" must be enabled and approved on the iPhone; an iCloud+ custom-domain Apple ID may be refused, use the @icloud.com or @me.com address. Voice Memos and Messages are not available here (Mac only).
+
+  git clone https://github.com/tao-clstr/icloud-mcp-server.git && cd icloud-mcp-server
+  npm ci && npm run build
+  node dist/index.js deploy vps --domain mcp.example.com     (or --proxy tailscale | cloudflare | none; writes files, deploys nothing)
+  cd icloud-mcp-vps
+  docker compose up -d --build
+  docker compose exec -it icloud-mcp node dist/index.js setup --mode vps
+
+Human steps: edit .env (ICLOUD_MCP_PUBLIC_URL, plus TS_AUTHKEY or TUNNEL_TOKEN for those proxies), type the Apple ID password and the 6-digit 2FA code in the setup console (the agent must not read, print or store the password), add https://<domain>/mcp in claude.ai -> Settings -> Connectors -> Add custom connector with the pairing code (`docker compose exec icloud-mcp node dist/index.js vps pairing-code`). Later codes: the user opens https://<domain>/auth (pairing code, then "Send a code to my iPhone") or reruns setup. The tool account_status reports the state, the estimated expiry and the link.
+
+Settings (environment, in .env): ICLOUD_MCP_DATA_KEY (required, `openssl rand -hex 32`, back it up), ICLOUD_MCP_PUBLIC_URL, ICLOUD_MCP_READ_ONLY=1, ICLOUD_MCP_TOOLSETS=a,b|all (toolsets: default, notes-extras, reminders-extras, photos-advanced, files), ICLOUD_MCP_ALLOW_SEND=0 (hides mail_send, which is listed by default), ICLOUD_MCP_ALLOW_FILES_WRITE=1 (lists files_write_text and files_make_folder), ICLOUD_MCP_KEEPALIVE_HOURS (default 6), ICLOUD_MCP_DATA_DIR, ICLOUD_MCP_HOST, ICLOUD_MCP_PORT. Never turn on ICLOUD_MCP_ALLOW_FILES_WRITE without the user's yes.
+
+Verify: `docker compose ps` shows healthy; `curl https://<domain>/healthz`; in the client ask "What is the status of my iCloud account?" (account_status).
+
+## Install for iCloud only (Windows, Linux, or Cloudflare)
+
+What the user must do themselves: create an app-specific password at https://appleid.apple.com -> Sign-In and Security -> App-Specific Passwords (two-factor authentication on; the normal password does not work).
+
+Claude Code:
+  claude mcp add icloud --env ICLOUD_APPLE_ID=<apple id> --env ICLOUD_APP_PASSWORD=<app password> --env ICLOUD_MCP_READ_ONLY=1 -- npx -y github:tao-clstr/icloud-mcp-server stdio
+
+JSON config: {"mcpServers":{"icloud":{"command":"npx","args":["-y","github:tao-clstr/icloud-mcp-server","stdio"],"env":{"ICLOUD_APPLE_ID":"<apple id>","ICLOUD_APP_PASSWORD":"<app password>","ICLOUD_MCP_READ_ONLY":"1"}}}}
+
+claude.ai (custom connector, always on, free, iCloud only): `npx -y github:tao-clstr/icloud-mcp-server deploy cloudflare`. Human steps: app-specific password, log in to Cloudflare once in the browser, paste the printed https://<name>.<account>.workers.dev/mcp URL in claude.ai -> Settings -> Connectors -> Add custom connector, enter the pairing code.
+
+## Verify
+
+  npx -y github:tao-clstr/icloud-mcp-server calendar list
+  Expected: the list of calendars (native on a Mac; on iCloud mode it needs ICLOUD_APPLE_ID and ICLOUD_APP_PASSWORD in the environment). In the client, ask "List my calendars".
+
+## Facts
+
+- 18 tools common to both backends, same names and snake_case arguments: mail_list_folders, mail_search, mail_read, mail_mark_read, mail_move, mail_create_draft, mail_send, calendar_list_calendars, calendar_list_events, calendar_create_event, calendar_update_event, calendar_delete_event, contacts_search, contacts_get, contacts_create, contacts_update, reminders_list_lists, reminders_list.
+- 138 more tools, native and Mac only (total per app including the common ones): Mail 13, Messages 11, Notes 16, Reminders 19, Calendar 9, Contacts 10, Photos 19, Music 9, iCloud Drive (files_*) 9, Safari 8, Voice Memos 5, Shortcuts 4, Books 6, Podcasts 6, iWork (iwork_*) 6, Maps 6.
+- Photos: photos_view returns 1 to 6 photos as images Claude can see; photos_search by date, place, people, album, memory, keywords, captions; photos_search_text (Photos' own recognised text first, then Apple Vision OCR on demand, cached) and photos_read_text (exact Vision OCR); EXIF in photos_get_asset; photos_find_duplicates; writes: create album, add/remove, favorite, import; photos_trash gated. Measured on 25,518 items: 75 to 340 ms per search, photos_view 130 to 180 ms for a 1568 px JPEG.
+- Toolsets: the native server lists a core of 39 tools by default (41 with --allow-send); the others are in toolsets (status, mail-extras, messages-extras, notes-extras, reminders-extras, contacts-extras, photos-advanced, music, files, safari, voice-memos, shortcuts, books, podcasts, iwork, maps). Load them with `--toolsets a,b` (or `all`), ICLOUD_MCP_TOOLSETS, the config key toolsets, or the toolsets_enable tool during a session (the server sends notifications/tools/list_changed; not every client refreshes). A gated tool needs its toolset loaded and its flag.
+- Tool counts: native default 39; with --allow-send 41; --toolsets all 151; every switch on 159 (156 app tools plus apple_status, toolsets_list, toolsets_enable); default read-only 26; --toolsets all --read-only 117; Cloudflare Worker 18 (9 read-only). Every tool has MCP annotations.
+- Native limits: macOS only; Node 22.13+ (`node:sqlite`); Mail uses local ids, not IMAP UIDs, and sends plain text only; Calendar cannot add attendees on write; Contacts has no notes and no delete; Mail, Notes, Messages, Photos, Safari, Voice Memos, Books, Podcasts and Maps read private, versioned Apple databases (a macOS update can change them). Not validated on real data: Podcasts (empty library on the test Mac), Mail rules/VIPs/attachments, Notes tags, Reminders tags, Calendar and Contacts (permission not granted), shortcuts_run, files_download, iwork_export (fake osascript only).
+- Not possible: Find My, Journal, Freeform (proprietary format), writing to Safari, Books, Podcasts, Mail rules and VIPs, Reminders sub-tasks and tags, other people's availability in Calendar, Photos Moments (PhotoKit macOS does not expose Memories or Moments; Memories are read from the database). HomeKit and Health only through the user's own Shortcuts.
+- iCloud backend limits: iCloud Mail needs an @icloud.com / @me.com mailbox; Reminders upgraded to the new Apple format are not exposed over CalDAV; Notes, Photos, iCloud Drive, Music and the other native apps are not available.
+- Windows and Linux: iCloud backend only (Node 22.13+), or the VPS mode in Docker for Notes, Photos and iCloud Drive too. Cloudflare deployment needs only a free Cloudflare account.
+- VPS mode tools: default with an app-specific password 33 (the 18 common plus 15: account_status, toolsets_list, toolsets_enable, photos_list_albums, photos_search, photos_get_asset, photos_view, notes_list, notes_search, notes_read, notes_create, reminders_get, reminders_create, reminders_update, reminders_complete); default without an app-specific password 17; ICLOUD_MCP_ALLOW_SEND=0 32; ICLOUD_MCP_TOOLSETS=all 48; with ICLOUD_MCP_ALLOW_FILES_WRITE=1 50; read-only with everything loaded 30. Toolsets: notes-extras (notes_list_folders, notes_update, notes_trash), reminders-extras (reminders_list_subtasks, reminders_list_tags, reminders_list_by_tag, reminders_delete, reminders_create_list), photos-advanced (photos_download, photos_import), files (files_list, files_search, files_get_info, files_read_text, files_download, files_write_text, files_make_folder).
+- VPS mode limits: needs the real Apple ID password and a 2FA code about every 1 to 2 months; unofficial Apple endpoints; no Voice Memos (not on icloud.com), no Messages (needs a real Mac), no non-iCloud accounts, Music, Safari, Shortcuts, Books, Podcasts, iWork or Maps; Photos without OCR, people or Memories. Session and credentials are AES-256-GCM files on the data volume; the container is non-root with a read-only file system and listens on 127.0.0.1 only (HTTPS through Caddy, Tailscale Funnel or Cloudflare Tunnel).
+
+Docs: README.md (section VPS mode), docker/README.md. Agent instructions: AGENTS.md. License: MIT; pyicloud credit in NOTICE.

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.tao-clstr/icloud-mcp-server",
+  "title": "iCloud",
+  "description": "Apple MCP: Mail, Calendar, Notes, iMessage, Photos, Shortcuts, iCloud Drive. Mac or Cloudflare.",
+  "repository": {
+    "url": "https://github.com/tao-clstr/icloud-mcp-server",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "icloud-mcp-server",
+      "version": "0.2.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
+      ]
+    }
+  ]
+}

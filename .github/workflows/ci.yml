@@ -1,0 +1,58 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # The native backend tests run on macOS only (they use a fake helper there); the other systems skip test/native.
+      - name: Test (macOS, full suite)
+        if: runner.os == 'macOS'
+        run: npm test
+      - name: Test (without the macOS-only tests, native, toolsets and backends)
+        if: runner.os != 'macOS'
+        run: npx vitest run --exclude 'test/native/**' --exclude 'test/toolsets.test.ts' --exclude 'test/backends.test.ts' --exclude 'node_modules/**'
+      - run: npm run build
+
+  helper:
+    # Builds the Swift helper as a universal binary (arm64 + x86_64), signs it ad hoc and keeps it as an artifact.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal helper
+        run: swift build -c release --arch arm64 --arch x86_64 --package-path helper
+      - name: Sign ad hoc and archive
+        run: |
+          set -euo pipefail
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --package-path helper --show-bin-path)/apple-mcp-helper"
+          mkdir -p dist-helper
+          cp "$BIN" dist-helper/apple-mcp-helper
+          codesign --force -s - --entitlements helper/entitlements.plist dist-helper/apple-mcp-helper
+          codesign -v dist-helper/apple-mcp-helper
+          lipo -info dist-helper/apple-mcp-helper
+          tar -czf dist-helper/apple-mcp-helper-universal.tar.gz -C dist-helper apple-mcp-helper
+          (cd dist-helper && shasum -a 256 apple-mcp-helper-universal.tar.gz > apple-mcp-helper-universal.tar.gz.sha256)
+          cat dist-helper/apple-mcp-helper-universal.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-mcp-helper-universal
+          path: |
+            dist-helper/apple-mcp-helper-universal.tar.gz
+            dist-helper/apple-mcp-helper-universal.tar.gz.sha256
+          if-no-files-found: error
