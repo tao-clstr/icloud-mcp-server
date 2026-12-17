@@ -48,7 +48,22 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Tag matches package.json
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
-      - run: npm ci
-      - run: npm run build
-      - run: npx vitest run --exclude 'test/native/**' --exclude 'test/toolsets.test.ts' --exclude 'test/backends.test.ts' --exclude 'node_modules/**'
-      - run: npm publish --provenance --access public
+      - name: Skip when this version is already on npm
+        id: npm
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$name@$version is already on npm: nothing to publish"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.npm.outputs.published != 'true'
+        run: npm ci
+      - if: steps.npm.outputs.published != 'true'
+        run: npm run build
+      - if: steps.npm.outputs.published != 'true'
+        run: npx vitest run --exclude 'test/native/**' --exclude 'test/toolsets.test.ts' --exclude 'test/backends.test.ts' --exclude 'node_modules/**'
+      - if: steps.npm.outputs.published != 'true'
+        run: npm publish --provenance --access public
